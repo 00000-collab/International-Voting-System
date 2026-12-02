@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
 import confetti from 'canvas-confetti';
-import { CONTRACT_ADDRESS, CONTRACT_ABI, SEPOLIA_CHAIN_ID } from './contracts/contractConfig.js';
+import { CONTRACT_ADDRESS, CONTRACT_ABI, SEPOLIA_CHAIN_ID, SEPOLIA_RPC_URL } from './contracts/contractConfig.js';
 import {
   Vote,
   ShieldCheck,
@@ -111,7 +111,7 @@ export default function App() {
   // Setup Public Fallback Provider for instant reads
   useEffect(() => {
     try {
-      const publicRpc = new ethers.JsonRpcProvider("https://ethereum-sepolia-rpc.publicnode.com");
+      const publicRpc = new ethers.JsonRpcProvider(SEPOLIA_RPC_URL);
       const readOnly = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, publicRpc);
       setReadContract(readOnly);
     } catch (e) {
@@ -182,7 +182,7 @@ export default function App() {
             chainId: '0xaa36a7',
             chainName: 'Sepolia Testnet',
             nativeCurrency: { name: 'SepoliaETH', symbol: 'ETH', decimals: 18 },
-            rpcUrls: ['https://ethereum-sepolia-rpc.publicnode.com'],
+            rpcUrls: [SEPOLIA_RPC_URL],
             blockExplorerUrls: ['https://sepolia.etherscan.io']
           }],
         });

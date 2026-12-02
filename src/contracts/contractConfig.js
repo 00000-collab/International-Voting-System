@@ -1,5 +1,8 @@
-export const CONTRACT_ADDRESS = "0x5C2Dd70c4bDaC6f8604E69e89C373d6524160AcC";
-export const SEPOLIA_CHAIN_ID = 11155111;
+export const CONTRACT_ADDRESS =
+  import.meta.env.VITE_CONTRACT_ADDRESS || "0x5C2Dd70c4bDaC6f8604E69e89C373d6524160AcC";
+export const SEPOLIA_CHAIN_ID = Number(import.meta.env.VITE_SEPOLIA_CHAIN_ID || 11155111);
+export const SEPOLIA_RPC_URL =
+  import.meta.env.VITE_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 export const CONTRACT_ABI = [
   {
     "inputs": [],
