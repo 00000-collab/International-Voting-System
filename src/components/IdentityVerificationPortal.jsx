@@ -35,6 +35,7 @@ export default function IdentityVerificationPortal({
   const [docType, setDocType] = useState('CNIC');
   const [fullName, setFullName] = useState('');
   const [docNumber, setDocNumber] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [scanProgress, setScanProgress] = useState({ active: false, stage: '', percent: 0 });
@@ -211,6 +212,7 @@ export default function IdentityVerificationPortal({
   };
 
   const pendingOnly = pendingList.filter((item) => item.status === 1);
+  const historyList = pendingList.filter((item) => item.status === 2 || item.status === 3);
 
   return (
     <div className="space-y-6">
@@ -338,9 +340,9 @@ export default function IdentityVerificationPortal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
                     2. Full Legal Name
                   </label>
                   <input
@@ -352,7 +354,7 @@ export default function IdentityVerificationPortal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
                     3. {docType} Number
                   </label>
                   <input
@@ -363,11 +365,22 @@ export default function IdentityVerificationPortal({
                     className="w-full gov-input font-mono text-xs"
                   />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
+                    4. Date of Birth
+                  </label>
+                  <input
+                    type="date"
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
+                    className="w-full gov-input text-xs"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  4. Upload {docType} Image (PNG / JPG / WEBP)
+                  5. Upload {docType} Image (PNG / JPG / WEBP)
                 </label>
                 <label className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-emerald-50/40 hover:border-emerald-400 transition cursor-pointer">
                   <Upload className="w-6 h-6 text-emerald-600 mb-1.5" />
@@ -578,6 +591,30 @@ export default function IdentityVerificationPortal({
               ))
             )}
           </div>
+
+          {/* Verification History */}
+          {historyList.length > 0 && (
+            <div className="pt-4 border-t border-slate-100 space-y-2">
+              <h5 className="text-xs font-bold text-[#10243A] uppercase tracking-wider">Verification History</h5>
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {historyList.map((item) => (
+                  <div key={item.wallet} className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-mono font-semibold text-[#172B3A]">{item.wallet.slice(0, 8)}...{item.wallet.slice(-6)}</span>
+                      <span className="text-[11px] text-[#718096] ml-2">({item.docType} • {item.authenticityScore}/100)</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                      item.status === 2
+                        ? 'bg-emerald-50 text-[#16845B] border border-emerald-200'
+                        : 'bg-rose-50 text-[#D64545] border border-rose-200'
+                    }`}>
+                      {item.status === 2 ? 'Verified' : 'Rejected'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

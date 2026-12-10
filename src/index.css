@@ -4,119 +4,182 @@
 
 @layer base {
   :root {
-    --primary: #047857;
-    --primary-hover: #065f46;
-    --primary-light: #ecfdf5;
-    --slate-border: #e2e8f0;
+    --civic-navy: #10243A;
+    --civic-teal: #147D78;
+    --civic-gold: #C5A45D;
+    --civic-bg: #F4F6F9;
+    --civic-surface: #FFFFFF;
+    --civic-text: #172B3A;
+    --civic-muted: #718096;
+    --civic-border: #E2E8F0;
+    --civic-success: #16845B;
+    --civic-error: #D64545;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #f8fafc;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(5, 150, 105, 0.04) 0px, transparent 50%),
-      linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F4F6F9;
+    color: #172B3A;
     min-height: 100vh;
-    color: #0f172a;
     -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Institutional Card Styling */
+/* Institutional Surface Card */
 .gov-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
-  border-radius: 1rem;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 3px rgba(16, 36, 58, 0.04), 0 1px 2px rgba(16, 36, 58, 0.02);
+  border-radius: 0.875rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .gov-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.04), 0 4px 6px -4px rgba(15, 23, 42, 0.02);
+  border-color: #CBD5E1;
+  box-shadow: 0 6px 16px -4px rgba(16, 36, 58, 0.07), 0 2px 6px -2px rgba(16, 36, 58, 0.03);
 }
 
-/* Primary Enterprise Button */
+/* Primary Institutional Teal Button */
 .btn-primary {
-  background: linear-gradient(180deg, #059669 0%, #047857 100%);
-  color: #ffffff;
+  background-color: #147D78;
+  color: #FFFFFF;
   font-weight: 600;
-  border: 1px solid #047857;
-  box-shadow: 0 1px 2px 0 rgba(4, 120, 87, 0.3), inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
-  transition: all 0.15s ease-in-out;
+  border: 1px solid #147D78;
+  box-shadow: 0 1px 2px rgba(16, 36, 58, 0.12);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 2px 4px 0 rgba(4, 120, 87, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
-  transform: translateY(-0.5px);
+  background-color: #0F625E;
+  border-color: #0F625E;
+  box-shadow: 0 3px 8px rgba(20, 125, 120, 0.25);
 }
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(0.5px);
-  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.15);
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
-  filter: grayscale(40%);
 }
 
-/* Secondary Button */
-.btn-secondary {
-  background: #ffffff;
-  color: #334155;
+/* Midnight Navy Button */
+.btn-navy {
+  background-color: #10243A;
+  color: #FFFFFF;
   font-weight: 600;
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  transition: all 0.15s ease-in-out;
+  border: 1px solid #10243A;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-navy:hover:not(:disabled) {
+  background-color: #1B3654;
+}
+
+.btn-navy:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Secondary Outline Button */
+.btn-secondary {
+  background: #FFFFFF;
+  color: #172B3A;
+  font-weight: 600;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px rgba(16, 36, 58, 0.04);
+  transition: all 0.15s ease;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #94a3b8;
+  background: #F8FAFC;
+  border-color: #CBD5E1;
 }
 
-/* Danger Button */
+.btn-secondary:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Danger / Error Button */
 .btn-danger {
-  background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
-  color: #ffffff;
+  background-color: #D64545;
+  color: #FFFFFF;
   font-weight: 600;
-  border: 1px solid #be123c;
-  box-shadow: 0 1px 2px 0 rgba(190, 18, 60, 0.3);
-  transition: all 0.15s ease-in-out;
+  border: 1px solid #D64545;
+  transition: background-color 0.15s ease;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  background-color: #B93838;
 }
 
-/* Form Controls */
+.btn-danger:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Institutional Form Input */
 .gov-input {
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.75rem;
-  padding: 0.625rem 0.875rem;
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.625rem;
+  padding: 0.6rem 0.85rem;
   font-size: 0.875rem;
-  color: #0f172a;
-  transition: all 0.15s ease;
-  box-shadow: inset 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+  color: #172B3A;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .gov-input:focus {
   outline: none;
-  border-color: #059669;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  border-color: #147D78;
+  box-shadow: 0 0 0 3px rgba(20, 125, 120, 0.14);
 }
 
-/* Circular Timer Progress Ring */
+/* Circular Timer Ring */
 .progress-ring__circle {
   transition: stroke-dashoffset 0.5s ease-in-out;
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
+}
+
+/* Subtle Globe Grid Pattern */
+.civic-globe-bg {
+  background-image: radial-gradient(rgba(197, 164, 93, 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Dark Civic Pulse Theme Overrides */
+.civic-dark {
+  background-color: #09192B;
+  color: #E2E8F0;
+}
+.civic-dark header {
+  background-color: #0D2137;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.civic-dark .gov-card {
+  background-color: #0F263E;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #F1F5F9;
+}
+.civic-dark .gov-card h1,
+.civic-dark .gov-card h2,
+.civic-dark .gov-card h3,
+.civic-dark .gov-card h4,
+.civic-dark .gov-card h5 {
+  color: #F8FAFC;
+}
+.civic-dark .gov-input {
+  background-color: #09192B;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #F1F5F9;
+}
+.civic-dark .btn-secondary {
+  background-color: #132E4B;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #E2E8F0;
 }
 
 /* Scrollbar */
@@ -125,12 +188,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #F4F6F9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #CBD5E1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #94A3B8;
 }
