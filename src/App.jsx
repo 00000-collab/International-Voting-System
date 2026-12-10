@@ -122,6 +122,8 @@ export default function App() {
   const [activePage, setActivePage] = useState('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(true);
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState('');
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
@@ -227,6 +229,66 @@ export default function App() {
       showNotification('error', err.message || 'Failed to connect MetaMask.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Switch Wallet Account (MetaMask)
+  const handleSwitchWallet = async () => {
+    if (!window.ethereum) return;
+    setWalletMenuOpen(false);
+    try {
+      await window.ethereum.request({
+        method: 'wallet_requestPermissions',
+        params: [{ eth_accounts: {} }]
+      });
+      await connectWallet();
+    } catch (err) {
+      if (err.code !== 4001) {
+        showNotification('error', err.message || 'Could not switch MetaMask account.');
+      }
+    }
+  };
+
+  // Sign Out / Disconnect Wallet
+  const handleDisconnectWallet = async () => {
+    setWalletMenuOpen(false);
+    try {
+      if (window.ethereum?.request) {
+        await window.ethereum.request({
+          method: 'wallet_revokePermissions',
+          params: [{ eth_accounts: {} }]
+        }).catch(() => {});
+      }
+    } finally {
+      setAccount('');
+      setProvider(null);
+      setContract(null);
+      setChainId(null);
+      setBalance('0.0');
+      setIsAdmin(false);
+      setIsVerifier(false);
+      setIsRegisteredVoter(false);
+      setKycStatus(0);
+      setKycRecord(null);
+      setVoterEvtBalance(0);
+      setUserHasVoted(false);
+      showNotification('info', 'Signed out and wallet disconnected.');
+    }
+  };
+
+  // Refresh Blockchain State
+  const handleRefreshAll = async () => {
+    try {
+      setIsRefreshing(true);
+      await fetchGlobalData();
+      if (selectedElectionId > 0) {
+        await fetchElectionDetails(selectedElectionId);
+      }
+      showNotification('success', 'Blockchain state synchronized with Sepolia.');
+    } catch (err) {
+      showNotification('error', 'Failed to refresh blockchain state.');
+    } finally {
+      setIsRefreshing(false);
     }
   };
 
@@ -844,13 +906,13 @@ export default function App() {
             >
               {darkTheme ? <Sun className="w-4 h-4 text-[#C5A45D]" /> : <Moon className="w-4 h-4" />}
             </button>
-            {/* Election Session Quick Selector */}
-            {electionCount > 0 && (
-              <div className="hidden md:flex items-center space-x-1.5">
+            {/* Election Session Quick Selector & Refresh */}
+            <div className="flex items-center space-x-1.5">
+              {electionCount > 0 && (
                 <select
                   value={selectedElectionId}
                   onChange={(e) => setSelectedElectionId(Number(e.target.value))}
-                  className="gov-input py-1.5 px-2.5 text-xs font-semibold text-[#10243A] max-w-[200px]"
+                  className="hidden md:block gov-input py-1.5 px-2.5 text-xs font-semibold text-[#10243A] max-w-[200px]"
                   aria-label="Select Active Election"
                 >
                   {allElections.map((el) => (
@@ -859,15 +921,16 @@ export default function App() {
                     </option>
                   ))}
                 </select>
-                <button
-                  onClick={() => { fetchGlobalData(); if (selectedElectionId > 0) fetchElectionDetails(selectedElectionId); }}
-                  className="p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#10243A] hover:bg-slate-50 cursor-pointer"
-                  title="Refresh Blockchain State"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+              )}
+              <button
+                onClick={handleRefreshAll}
+                disabled={isRefreshing}
+                className="p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] hover:bg-slate-50 cursor-pointer transition"
+                title="Refresh Blockchain State"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#147D78]' : ''}`} />
+              </button>
+            </div>
 
             {/* Network Switcher */}
             {chainId && chainId !== SEPOLIA_CHAIN_ID && (
@@ -880,23 +943,67 @@ export default function App() {
               </button>
             )}
 
-            {/* Connected Wallet Pill */}
+            {/* Connected Wallet Profile & Switch / Sign Out Dropdown */}
             {account ? (
-              <div className="flex items-center space-x-2.5 bg-[#F4F6F9] border border-[#E2E8F0] rounded-lg px-3 py-1.5">
-                <div className="w-2 h-2 rounded-full bg-[#16845B]" />
-                <div className="text-right leading-tight">
-                  <div className="text-xs font-mono font-bold text-[#10243A]">
-                    {account.slice(0, 6)}...{account.slice(-4)}
-                  </div>
-                  <div className="text-[10px] font-semibold text-[#147D78]">{balance} ETH</div>
-                </div>
+              <div className="relative">
                 <button
-                  onClick={() => { setAccount(''); setContract(null); }}
-                  title="Disconnect Wallet"
-                  className="p-1 rounded hover:bg-white text-[#718096] hover:text-[#D64545] transition cursor-pointer"
+                  onClick={() => setWalletMenuOpen((prev) => !prev)}
+                  className="flex items-center space-x-2.5 bg-[#F4F6F9] border border-[#E2E8F0] rounded-lg px-3 py-1.5 cursor-pointer hover:border-[#147D78] transition"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
+                  <div className="w-2 h-2 rounded-full bg-[#16845B]" />
+                  <div className="text-right leading-tight">
+                    <div className="text-xs font-mono font-bold text-[#10243A]">
+                      {account.slice(0, 6)}...{account.slice(-4)}
+                    </div>
+                    <div className="text-[10px] font-semibold text-[#147D78]">{balance} ETH</div>
+                  </div>
                 </button>
+
+                {walletMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-60 rounded-xl gov-card p-2 shadow-xl z-50 space-y-1 text-xs animate-fade-in">
+                    <div className="px-3 py-2 border-b border-[#E2E8F0]">
+                      <div className="text-[10px] uppercase font-bold text-[#718096]">Connected Wallet</div>
+                      <div className="font-mono font-semibold text-[#10243A] break-all mt-0.5">{account}</div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard?.writeText(account);
+                        setWalletMenuOpen(false);
+                        showNotification('success', 'Wallet address copied to clipboard.');
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between cursor-pointer"
+                    >
+                      <span>Copy Address</span>
+                      <Check className="w-3.5 h-3.5 text-[#147D78]" />
+                    </button>
+                    <button
+                      onClick={handleSwitchWallet}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between cursor-pointer"
+                    >
+                      <span>Switch Wallet Account</span>
+                      <RefreshCw className="w-3.5 h-3.5 text-[#147D78]" />
+                    </button>
+                    <a
+                      href={`https://sepolia.etherscan.io/address/${account}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setWalletMenuOpen(false)}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between"
+                    >
+                      <span>View on Etherscan</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-[#718096]" />
+                    </a>
+                    <div className="border-t border-[#E2E8F0] pt-1">
+                      <button
+                        onClick={handleDisconnectWallet}
+                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-500/10 text-[#D64545] font-bold flex items-center justify-between cursor-pointer"
+                      >
+                        <span>Sign Out / Disconnect</span>
+                        <LogOut className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <button
@@ -950,7 +1057,7 @@ export default function App() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {!account ? (
-                      <span className="text-sm font-semibold text-[#718096]">Connect MetaMask to view your verified civic credentials.</span>
+                      <span className="text-sm font-semibold text-[#718096]">Connect your wallet to access voting, 2-Step KYC verification or administration.</span>
                     ) : (
                       <>
                         {isAdmin && <StatusBadge label="Electoral Administrator" tone="navy" />}
@@ -1332,19 +1439,21 @@ export default function App() {
                 </div>
               </div>
 
-              {!isRegisteredVoter || kycStatus !== 2 ? (
-                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {(!account || !isRegisteredVoter || kycStatus !== 2) && (
+                <div className="gov-card p-4 border-l-4 border-l-[#C5A45D] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center space-x-2">
-                    <Lock className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                    <Lock className="w-4 h-4 text-[#C5A45D] flex-shrink-0" />
                     <span>
-                      <strong>Voting Restricted:</strong> Only citizens who complete Two-Step Identity &amp; Document Verification can claim EVT or cast ballots.
+                      {!account
+                        ? 'Connect your wallet and complete Two-Step Identity Verification to claim EVT and vote.'
+                        : 'Two-Step Identity Verification is required before claiming EVT or casting a ballot.'}
                     </span>
                   </div>
-                  <button onClick={() => setActivePage('kyc')} className="btn-navy px-3.5 py-1.5 rounded-lg text-xs cursor-pointer flex-shrink-0">
-                    Go to Identity Verification
+                  <button onClick={() => setActivePage('kyc')} className="btn-primary px-3.5 py-1.5 rounded-lg text-xs cursor-pointer flex-shrink-0">
+                    Open KYC Verification
                   </button>
                 </div>
-              ) : null}
+              )}
 
               {/* Candidate Cards */}
               {candidatesList.length === 0 ? (
@@ -1528,9 +1637,11 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-white border border-[#E2E8F0] text-xs text-[#718096] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="gov-card p-4 text-xs text-[#718096] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span>
-                    Official winner declaration is locked until the election timer expires and <code>calculateWinner()</code> is executed on-chain.
+                    {electionData && isEnded && !electionData.paused && !electionData.cancelled
+                      ? 'Voting window has ended. Official winner certification is now ready.'
+                      : 'Results will be certified once the active voting window concludes.'}
                   </span>
                   {electionData && isEnded && !electionData.paused && !electionData.cancelled && (
                     <button onClick={handleCalculateWinner} disabled={actionLoading.length > 0} className="btn-primary px-4 py-2 rounded-lg text-xs cursor-pointer">
