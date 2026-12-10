@@ -195,12 +195,27 @@
 .civic-dark .gov-card .text-\[\#172B3A\] {
   color: #E2E8F0;
 }
-.civic-dark .gov-card .text-\[\#718096\] {
+.civic-dark .gov-card .text-\[\#718096\],
+.civic-dark .gov-card .text-slate-500,
+.civic-dark .gov-card .text-slate-400 {
   color: #94A3B8;
 }
-.civic-dark .gov-card .bg-\[\#F4F6F9\] {
+.civic-dark .gov-card .text-slate-800,
+.civic-dark .gov-card .text-slate-700,
+.civic-dark .gov-card .text-slate-900,
+.civic-dark .gov-card label {
+  color: #E2E8F0;
+}
+.civic-dark .gov-card .bg-\[\#F4F6F9\],
+.civic-dark .gov-card .bg-slate-50,
+.civic-dark .gov-card .bg-slate-100 {
   background-color: #081A2D;
   border-color: rgba(56, 189, 248, 0.14);
+}
+.civic-dark .gov-card .border-slate-100,
+.civic-dark .gov-card .border-slate-200,
+.civic-dark .gov-card .border-slate-300 {
+  border-color: rgba(56, 189, 248, 0.16);
 }
 .civic-dark .gov-input {
   background-color: #081A2D;

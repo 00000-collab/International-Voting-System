@@ -121,7 +121,7 @@ export default function App() {
   // Navigation & UI State
   const [activePage, setActivePage] = useState('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [darkTheme, setDarkTheme] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(true);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState('');
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
