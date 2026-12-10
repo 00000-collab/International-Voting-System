@@ -1613,15 +1613,6 @@ export default function App() {
           {/* ==================== 7. ADMIN CONSOLE (ROLE-GATED) ==================== */}
           {activePage === 'admin' && (
             <div className="space-y-6">
-              {!isAdmin && (
-                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center space-x-2.5">
-                  <Lock className="w-4 h-4 text-amber-700 flex-shrink-0" />
-                  <span>
-                    <strong>Restricted Access:</strong> Administrative controls are locked to the Contract Deployer (<code className="font-mono break-all">{adminAddress || 'Loading from Sepolia...'}</code>). Connect the Admin wallet to execute lifecycle actions.
-                  </span>
-                </div>
-              )}
-
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* 1. Election Lifecycle */}
                 <div className="gov-card p-6 space-y-4">
