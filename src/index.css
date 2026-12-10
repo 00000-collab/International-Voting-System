@@ -196,6 +196,7 @@
   color: #E2E8F0;
 }
 .civic-dark .gov-card .text-\[\#718096\],
+.civic-dark .gov-card .text-slate-600,
 .civic-dark .gov-card .text-slate-500,
 .civic-dark .gov-card .text-slate-400 {
   color: #94A3B8;
@@ -206,6 +207,7 @@
 .civic-dark .gov-card label {
   color: #E2E8F0;
 }
+.civic-dark .gov-card .bg-white,
 .civic-dark .gov-card .bg-\[\#F4F6F9\],
 .civic-dark .gov-card .bg-slate-50,
 .civic-dark .gov-card .bg-slate-100 {

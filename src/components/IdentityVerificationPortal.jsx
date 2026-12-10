@@ -331,7 +331,7 @@ export default function IdentityVerificationPortal({
                       className={`py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         docType === type
                           ? 'bg-[#147D78] text-white border-[#147D78] shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          : 'btn-secondary'
                       }`}
                     >
                       {type}
