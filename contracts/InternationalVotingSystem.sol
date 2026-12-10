@@ -51,6 +51,31 @@ contract internationalvotingsystem {
     mapping(address => bool) public registeredvoters;
     mapping(bytes32 => bool) private usedidentity;
 
+    // Two-Step Identity & Document Authenticity Verification (V5)
+    enum KYCStatus {
+        Unverified,
+        Step1Submitted,
+        Verified,
+        Rejected
+    }
+
+    struct KYCRecord {
+        bytes32 identityHash;
+        bytes32 documentHash;
+        string docType;
+        uint256 authenticityScore;
+        uint256 submittedAt;
+        uint256 verifiedAt;
+        address verifiedBy;
+        KYCStatus status;
+        string rejectionReason;
+    }
+
+    mapping(address => KYCRecord) public kycRecords;
+    mapping(bytes32 => bool) public usedDocumentHash;
+    address[] public pendingKycWallets;
+    mapping(address => bool) private isInPendingList;
+
     // Election & Candidate state
     mapping(uint256 => Election) public election;
     mapping(uint256 => mapping(uint256 => candidate)) public candidates;
@@ -65,6 +90,9 @@ contract internationalvotingsystem {
     // Events
     event verifieradded(address indexed verifier);
     event verifierremoved(address indexed verifier);
+    event kycStep1Submitted(address indexed voter, bytes32 indexed identityHash, bytes32 indexed documentHash, string docType, uint256 authenticityScore);
+    event kycStep2Approved(address indexed voter, address indexed verifier, bytes32 indexed identityHash);
+    event kycRejected(address indexed voter, address indexed verifier, string reason);
     event voterregistered(address indexed voter, bytes32 indexed hashidentity);
     event electioncreated(uint256 indexed electionid, string name);
     event candidateadded(uint256 indexed electionid, uint256 indexed candidateid, string name, string party, uint256 age, address candidateAddress);
@@ -110,18 +138,90 @@ contract internationalvotingsystem {
     }
 
     // ----------------------------------------------------
-    // VOTER REGISTRATION (Verifier Only)
-    // Strict Protection: Same wallet address or same identity hash can NEVER be registered twice!
+    // TWO-STEP IDENTITY & DOCUMENT VERIFICATION (V5)
+    // Step 1: Citizen uploads ID (CNIC / Passport / Driving License),
+    //         passes OCR & Authenticity scan (>=60%), and submits on-chain.
+    // Step 2: Authorized Verifier audits & approves on-chain.
     // ----------------------------------------------------
-    function Registeredvoter(address _voter, bytes32 _hashidentity) public onlyverifier {
+    function submitKYC(
+        bytes32 _identityHash,
+        bytes32 _documentHash,
+        string memory _docType,
+        uint256 _authenticityScore
+    ) public {
+        require(!registeredvoters[msg.sender], "Wallet is already verified and registered");
+        require(kycRecords[msg.sender].status != KYCStatus.Step1Submitted, "Step 1 KYC already pending verifier review");
+        require(_identityHash != bytes32(0), "Invalid identity hash");
+        require(_documentHash != bytes32(0), "Invalid document hash");
+        require(bytes(_docType).length > 0, "Document type required");
+        require(_authenticityScore >= 60 && _authenticityScore <= 100, "Document failed authenticity verification");
+        require(!usedidentity[_identityHash], "This citizen identity has already been used");
+        require(!usedDocumentHash[_documentHash], "This identity document has already been submitted");
+
+        kycRecords[msg.sender] = KYCRecord({
+            identityHash: _identityHash,
+            documentHash: _documentHash,
+            docType: _docType,
+            authenticityScore: _authenticityScore,
+            submittedAt: block.timestamp,
+            verifiedAt: 0,
+            verifiedBy: address(0),
+            status: KYCStatus.Step1Submitted,
+            rejectionReason: ""
+        });
+
+        if (!isInPendingList[msg.sender]) {
+            pendingKycWallets.push(msg.sender);
+            isInPendingList[msg.sender] = true;
+        }
+
+        emit kycStep1Submitted(msg.sender, _identityHash, _documentHash, _docType, _authenticityScore);
+    }
+
+    function approveKYC(address _voter) public onlyverifier {
         require(_voter != address(0), "Invalid voter address");
-        require(_hashidentity != bytes32(0), "Invalid identity hash");
+        KYCRecord storage rec = kycRecords[_voter];
+        require(rec.status == KYCStatus.Step1Submitted, "Voter has not completed Step 1 document verification");
         require(!registeredvoters[_voter], "This wallet address is already registered as a voter");
-        require(!usedidentity[_hashidentity], "This citizen identity has already been used");
+        require(!usedidentity[rec.identityHash], "This citizen identity has already been used");
+        require(!usedDocumentHash[rec.documentHash], "This identity document has already been used");
+
+        rec.status = KYCStatus.Verified;
+        rec.verifiedAt = block.timestamp;
+        rec.verifiedBy = msg.sender;
+        rec.rejectionReason = "";
 
         registeredvoters[_voter] = true;
-        usedidentity[_hashidentity] = true;
-        emit voterregistered(_voter, _hashidentity);
+        usedidentity[rec.identityHash] = true;
+        usedDocumentHash[rec.documentHash] = true;
+
+        emit kycStep2Approved(_voter, msg.sender, rec.identityHash);
+        emit voterregistered(_voter, rec.identityHash);
+    }
+
+    function rejectKYC(address _voter, string memory _reason) public onlyverifier {
+        require(_voter != address(0), "Invalid voter address");
+        KYCRecord storage rec = kycRecords[_voter];
+        require(rec.status == KYCStatus.Step1Submitted, "No pending Step 1 KYC found for this wallet");
+        require(bytes(_reason).length > 0, "Rejection reason required");
+
+        rec.status = KYCStatus.Rejected;
+        rec.verifiedAt = block.timestamp;
+        rec.verifiedBy = msg.sender;
+        rec.rejectionReason = _reason;
+
+        emit kycRejected(_voter, msg.sender, _reason);
+    }
+
+    function getPendingKycCount() public view returns (uint256) {
+        return pendingKycWallets.length;
+    }
+
+    // Strict Two-Step Enforcement: Direct registration requires Step 1 KYC completion first
+    function Registeredvoter(address _voter, bytes32 _hashidentity) public onlyverifier {
+        require(kycRecords[_voter].status == KYCStatus.Step1Submitted, "Step 1 ID document upload & scan required first");
+        require(kycRecords[_voter].identityHash == _hashidentity, "Identity hash mismatch with Step 1 submission");
+        approveKYC(_voter);
     }
 
     // ----------------------------------------------------
@@ -264,7 +364,7 @@ contract internationalvotingsystem {
         require(_electionid > 0 && _electionid <= electioncount, "Invalid election id");
         require(election[_electionid].starttime == 0, "Election already started, token claiming closed");
         require(!election[_electionid].cancelled, "Election is cancelled");
-        require(registeredvoters[msg.sender], "You are not a registered voter. Get verified first");
+        require(registeredvoters[msg.sender] && kycRecords[msg.sender].status == KYCStatus.Verified, "2-Step KYC verification required before claiming EVT");
         require(evtbalance[_electionid][msg.sender] == 0, "EVT token already claimed for this election");
 
         evtbalance[_electionid][msg.sender] = 1;
@@ -275,7 +375,7 @@ contract internationalvotingsystem {
         require(_electionid > 0 && _electionid <= electioncount, "Invalid election id");
         require(election[_electionid].starttime == 0, "Election already started");
         require(!election[_electionid].cancelled, "Election is cancelled");
-        require(registeredvoters[_voter], "Voter not registered");
+        require(registeredvoters[_voter] && kycRecords[_voter].status == KYCStatus.Verified, "Voter has not completed 2-Step KYC verification");
         require(evtbalance[_electionid][_voter] == 0, "EVT already issued");
 
         evtbalance[_electionid][_voter] = 1;
@@ -302,7 +402,7 @@ contract internationalvotingsystem {
         require(_electionid > 0 && _electionid <= electioncount, "Invalid election");
         require(!e.cancelled, "Election is cancelled");
         require(!e.paused, "Voting is currently paused by admin");
-        require(registeredvoters[msg.sender], "Not a registered voter");
+        require(registeredvoters[msg.sender] && kycRecords[msg.sender].status == KYCStatus.Verified, "Unverified user: 2-Step KYC required to vote");
         require(evtbalance[_electionid][msg.sender] == 1, "No EVT voting token");
         require(!hasvoted[_electionid][msg.sender], "Already voted in this election");
         require(e.starttime > 0, "Election has not started yet");

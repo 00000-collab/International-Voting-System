@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
 import confetti from 'canvas-confetti';
 import { CONTRACT_ADDRESS, CONTRACT_ABI, SEPOLIA_CHAIN_ID, SEPOLIA_RPC_URL } from './contracts/contractConfig.js';
+import IdentityVerificationPortal from './components/IdentityVerificationPortal.jsx';
 import {
   Vote,
   ShieldCheck,
@@ -53,6 +54,8 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isVerifier, setIsVerifier] = useState(false);
   const [isRegisteredVoter, setIsRegisteredVoter] = useState(false);
+  const [kycStatus, setKycStatus] = useState(0); // 0=Unverified, 1=Step1Submitted, 2=Verified, 3=Rejected
+  const [kycRecord, setKycRecord] = useState(null);
 
   // Elections & Candidate Data
   const [electionCount, setElectionCount] = useState(0);
@@ -153,6 +156,20 @@ export default function App() {
       const isReg = await currentContract.registeredvoters(currentAcc);
       setIsRegisteredVoter(Boolean(isReg));
 
+      try {
+        const rec = await currentContract.kycRecords(currentAcc);
+        setKycStatus(Number(rec.status));
+        setKycRecord({
+          identityHash: rec.identityHash,
+          documentHash: rec.documentHash,
+          docType: rec.docType,
+          authenticityScore: Number(rec.authenticityScore),
+          rejectionReason: rec.rejectionReason
+        });
+      } catch (e) {
+        console.warn("KYC record check error:", e);
+      }
+
       if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
         showNotification('warning', 'Please switch your wallet network to Sepolia Testnet (Chain ID 11155111)');
       } else {
@@ -238,6 +255,19 @@ export default function App() {
         setIsVerifier(Boolean(isVer));
         const isReg = await activeContract.registeredvoters(account);
         setIsRegisteredVoter(Boolean(isReg));
+        try {
+          const rec = await activeContract.kycRecords(account);
+          setKycStatus(Number(rec.status));
+          setKycRecord({
+            identityHash: rec.identityHash,
+            documentHash: rec.documentHash,
+            docType: rec.docType,
+            authenticityScore: Number(rec.authenticityScore),
+            rejectionReason: rec.rejectionReason
+          });
+        } catch (e) {
+          console.warn("Global KYC check error:", e);
+        }
       }
     } catch (err) {
       console.error("Global data fetch error:", err);
@@ -405,6 +435,21 @@ export default function App() {
 
       activeContract.on("voterregistered", (voter, hashidentity, event) => {
         addEventLog("voterregistered", `Voter registered: ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        fetchGlobalData();
+      });
+
+      activeContract.on("kycStep1Submitted", (voter, identityHash, documentHash, docType, score, event) => {
+        addEventLog("kycStep1Submitted", `Step 1 KYC (${docType}, Score ${score}/100) submitted by ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        fetchGlobalData();
+      });
+
+      activeContract.on("kycStep2Approved", (voter, verifierAddr, identityHash, event) => {
+        addEventLog("kycStep2Approved", `Step 2 KYC approved for ${voter.slice(0, 6)}...${voter.slice(-4)} by Verifier`, event);
+        fetchGlobalData();
+      });
+
+      activeContract.on("kycRejected", (voter, verifierAddr, reason, event) => {
+        addEventLog("kycRejected", `KYC rejected for ${voter.slice(0, 6)}...${voter.slice(-4)}: ${reason}`, event);
         fetchGlobalData();
       });
 
@@ -602,6 +647,9 @@ export default function App() {
   // 2. Cast Ballot
   const handleVote = (candidateId) => {
     if (selectedElectionId <= 0) return showNotification('error', 'No active election selected.');
+    if (!isRegisteredVoter || kycStatus !== 2) {
+      return showNotification('error', 'Voting Restricted: Complete Two-Step Identity & Document Verification in the Identity & Verifier Portal first.');
+    }
     handleTx(`Cast Ballot for Candidate #${candidateId}`, contract.vote(selectedElectionId, candidateId), () => {
       confetti({
         particleCount: 80,
@@ -677,7 +725,7 @@ export default function App() {
                   International E-Voting System
                 </h1>
                 <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  V4 (Timer Extension & Anti-Fraud)
+                  V5 (2-Step Document KYC)
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-mono">
@@ -783,14 +831,22 @@ export default function App() {
                       <span>Authorized Verifier</span>
                     </span>
                   )}
-                  {isRegisteredVoter ? (
+                  {isRegisteredVoter && kycStatus === 2 ? (
                     <span className="px-3 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center space-x-1">
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      <span>Verified Voter</span>
+                      <span>2-Step Verified Voter</span>
+                    </span>
+                  ) : kycStatus === 1 ? (
+                    <span className="px-3 py-1 text-xs font-bold rounded-lg bg-amber-50 text-amber-800 border border-amber-300">
+                      Step 1 Pending Verifier
+                    </span>
+                  ) : kycStatus === 3 ? (
+                    <span className="px-3 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-800 border border-rose-300">
+                      KYC Rejected (Re-upload)
                     </span>
                   ) : !isAdmin && !isVerifier ? (
                     <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
-                      Unregistered Voter
+                      Unverified (Upload ID)
                     </span>
                   ) : null}
                 </>
@@ -1013,7 +1069,7 @@ export default function App() {
             }`}
           >
             <UserCheck className="w-4 h-4" />
-            <span>Verifier Portal {isVerifier && '(Authorized)'}</span>
+            <span>Identity & Verifier Portal {isVerifier && '(Authorized)'}</span>
           </button>
 
           <button
@@ -1660,96 +1716,20 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: VERIFIER PORTAL */}
+        {/* TAB 3: TWO-STEP IDENTITY & VERIFIER PORTAL */}
         {activeTab === 'verifier' && (
-          <div className="max-w-2xl mx-auto space-y-6">
-            <div className="gov-card p-8 space-y-6">
-              <div className="flex items-center space-x-3.5 border-b border-slate-100 pb-4">
-                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200">
-                  <UserCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">Voter Verification & Identity Registry</h3>
-                  <p className="text-xs text-slate-500">Authorized verifiers register citizens into the smart contract with cryptographic identity protection.</p>
-                </div>
-              </div>
-
-              {/* Status Alert for Connected User */}
-              <div className={`p-4 rounded-xl border text-xs flex items-center space-x-2.5 ${
-                isVerifier
-                  ? 'bg-blue-50 border-blue-200 text-blue-900'
-                  : 'bg-amber-50 border-amber-200 text-amber-900'
-              }`}>
-                {isVerifier ? (
-                  <>
-                    <CheckCircle className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                    <span><strong>Verifier Status:</strong> Your connected wallet is an <strong>Authorized Verifier</strong> on Sepolia. You can register voters.</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0" />
-                    <span><strong>Verifier Status:</strong> Your current wallet is <strong>NOT</strong> an authorized verifier. The contract's <code>onlyverifier</code> modifier will revert calls. (Admin can authorize your wallet in Admin Control Panel).</span>
-                  </>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Voter Wallet Address
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="0x..."
-                    value={voterRegAddr}
-                    onChange={(e) => setVoterRegAddr(e.target.value)}
-                    className="w-full gov-input font-mono text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Citizen National ID (CNIC, Passport, or Keccak-256 Hash)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 35201-1234567-8"
-                    value={voterIdentityRaw}
-                    onChange={(e) => setVoterIdentityRaw(e.target.value)}
-                    className="w-full gov-input font-mono text-xs"
-                  />
-                  <div className="flex items-start space-x-2 mt-2 text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <Info className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                    <span>
-                      <strong>Double Anti-Fraud Security:</strong> (1) Har wallet address sirf aik baar register ho sakta hai (Duplicate wallet addresses blocked). (2) Har Citizen ID ka cryptographic Keccak-256 hash banta hai aur aik ID sirf aik martaba use ho sakti hai.
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <button
-                    onClick={handleRegisterVoter}
-                    disabled={!isVerifier || actionLoading.length > 0}
-                    className="w-full py-3 btn-primary rounded-xl text-sm flex items-center justify-center space-x-2"
-                  >
-                    {actionLoading === 'Register & Cryptographically Verify Voter' ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Confirming Registration on Sepolia...</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="w-4 h-4 stroke-[2.2]" />
-                        <span>
-                          {isVerifier ? 'Register & Verify Voter on Sepolia' : 'Connect as Authorized Verifier to Register'}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <IdentityVerificationPortal
+            account={account}
+            contract={contract}
+            readContract={readContract}
+            isVerifier={isVerifier}
+            isRegisteredVoter={isRegisteredVoter}
+            kycStatus={kycStatus}
+            kycRecord={kycRecord}
+            actionLoading={actionLoading}
+            handleTx={handleTx}
+            showNotification={showNotification}
+          />
         )}
 
         {/* TAB 4: LIVE CONTRACT EVENT LOGS */}
