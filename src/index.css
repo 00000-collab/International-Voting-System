@@ -150,36 +150,70 @@
   background-size: 18px 18px;
 }
 
-/* Dark Civic Pulse Theme Overrides */
+/* International Light Atmospheric Background */
+.civic-light-bg {
+  background-color: #F4F6F9;
+  background-image:
+    radial-gradient(at 8% 6%, rgba(20, 125, 120, 0.08) 0px, transparent 48%),
+    radial-gradient(at 92% 8%, rgba(16, 36, 58, 0.07) 0px, transparent 45%),
+    radial-gradient(at 50% 95%, rgba(197, 164, 93, 0.06) 0px, transparent 50%),
+    linear-gradient(180deg, #F7F9FC 0%, #EFF3F8 100%);
+  color: #172B3A;
+}
+
+/* Dark Civic Pulse Theme Overrides (Image 2 Inspired) */
 .civic-dark {
-  background-color: #09192B;
+  background-color: #071728;
+  background-image:
+    radial-gradient(at 15% 10%, rgba(20, 125, 120, 0.22) 0px, transparent 45%),
+    radial-gradient(at 88% 12%, rgba(197, 164, 93, 0.11) 0px, transparent 42%),
+    linear-gradient(160deg, #071728 0%, #0A2036 55%, #0D2842 100%);
   color: #E2E8F0;
 }
 .civic-dark header {
-  background-color: #0D2137;
-  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(10, 31, 53, 0.92);
+  backdrop-filter: blur(10px);
+  border-color: rgba(56, 189, 248, 0.14);
+}
+.civic-dark header h1 {
+  color: #F8FAFC;
 }
 .civic-dark .gov-card {
-  background-color: #0F263E;
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #F1F5F9;
+  background-color: #0E2945;
+  border-color: rgba(56, 189, 248, 0.16);
+  color: #E2E8F0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
 }
 .civic-dark .gov-card h1,
 .civic-dark .gov-card h2,
 .civic-dark .gov-card h3,
 .civic-dark .gov-card h4,
-.civic-dark .gov-card h5 {
+.civic-dark .gov-card h5,
+.civic-dark .gov-card .text-\[\#10243A\] {
   color: #F8FAFC;
 }
+.civic-dark .gov-card .text-\[\#172B3A\] {
+  color: #E2E8F0;
+}
+.civic-dark .gov-card .text-\[\#718096\] {
+  color: #94A3B8;
+}
+.civic-dark .gov-card .bg-\[\#F4F6F9\] {
+  background-color: #081A2D;
+  border-color: rgba(56, 189, 248, 0.14);
+}
 .civic-dark .gov-input {
-  background-color: #09192B;
-  border-color: rgba(255, 255, 255, 0.16);
+  background-color: #081A2D;
+  border-color: rgba(56, 189, 248, 0.22);
   color: #F1F5F9;
 }
 .civic-dark .btn-secondary {
-  background-color: #132E4B;
-  border-color: rgba(255, 255, 255, 0.15);
+  background-color: #133456;
+  border-color: rgba(56, 189, 248, 0.22);
   color: #E2E8F0;
+}
+.civic-dark .btn-secondary:hover:not(:disabled) {
+  background-color: #19426C;
 }
 
 /* Scrollbar */

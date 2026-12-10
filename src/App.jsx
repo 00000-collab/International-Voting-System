@@ -727,7 +727,7 @@ export default function App() {
   const currentStatusInfo = getElectionStatusInfo(electionData, nowTimestamp);
 
   return (
-    <div className={`min-h-screen flex transition-colors duration-200 ${darkTheme ? 'civic-dark' : 'bg-[#F4F6F9] text-[#172B3A]'}`}>
+    <div className={`min-h-screen flex transition-colors duration-200 ${darkTheme ? 'civic-dark' : 'civic-light-bg'}`}>
       {/* MOBILE SIDEBAR BACKDROP */}
       {mobileNavOpen && (
         <div className="fixed inset-0 bg-[#10243A]/50 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
@@ -753,7 +753,7 @@ export default function App() {
                     International Voting
                   </div>
                   <div className="text-[11px] font-medium text-[#C5A45D] tracking-wide">
-                    Global Civic Portal V5
+                    Sepolia Governance
                   </div>
                 </div>
               </div>
@@ -828,17 +828,12 @@ export default function App() {
             </button>
             <div className="min-w-0">
               <div className="flex items-center space-x-1.5 text-[11px] text-[#718096] font-medium">
-                <span>Global Civic Portal</span>
+                <span>International E-Voting</span>
                 <ChevronRight className="w-3 h-3" />
                 <span className="text-[#147D78] font-semibold truncate">{currentNav.label}</span>
               </div>
               <h1 className="text-base sm:text-lg font-bold text-[#10243A] truncate">{currentNav.label}</h1>
             </div>
-          </div>
-
-          <div className="hidden xl:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#16845B] text-xs font-bold">
-            <ShieldCheck className="w-4 h-4" />
-            <span>System Status: SECURE / VERIFIED</span>
           </div>
 
           <div className="flex items-center space-x-2.5">
