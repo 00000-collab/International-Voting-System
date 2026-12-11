@@ -161,10 +161,13 @@ export default function App() {
     }, 9000);
   };
 
-  // Setup Public Fallback Provider
+  // Setup Public Fallback Provider (with JSON-RPC batching for fast sync)
   useEffect(() => {
     try {
-      const publicRpc = new ethers.JsonRpcProvider(SEPOLIA_RPC_URL);
+      const publicRpc = new ethers.JsonRpcProvider(SEPOLIA_RPC_URL, SEPOLIA_CHAIN_ID, {
+        staticNetwork: true,
+        batchMaxCount: 15
+      });
       const readOnly = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, publicRpc);
       setReadContract(readOnly);
     } catch (e) {
@@ -326,17 +329,24 @@ export default function App() {
     }
   };
 
-  // Refresh Blockchain State (parallelized for instant sync)
+  // Refresh Blockchain State (parallelized + batched RPC)
   const handleRefreshAll = async () => {
+    if (isRefreshing) return;
     try {
       setIsRefreshing(true);
-      await Promise.all([
-        fetchGlobalData(),
-        selectedElectionId > 0 ? fetchElectionDetails(selectedElectionId) : Promise.resolve()
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Sync timed out')), 12000)
+      );
+      await Promise.race([
+        Promise.all([
+          fetchGlobalData(),
+          selectedElectionId > 0 ? fetchElectionDetails(selectedElectionId) : Promise.resolve()
+        ]),
+        timeoutPromise
       ]);
       showNotification('success', 'Blockchain state synchronized with Sepolia.');
     } catch (err) {
-      showNotification('error', 'Failed to refresh blockchain state.');
+      showNotification('error', err.message === 'Sync timed out' ? 'Sepolia RPC is slow right now. Please try again.' : 'Failed to refresh blockchain state.');
     } finally {
       setIsRefreshing(false);
     }
@@ -959,7 +969,7 @@ export default function App() {
                 <select
                   value={selectedElectionId}
                   onChange={(e) => setSelectedElectionId(Number(e.target.value))}
-                  className="hidden md:block gov-input py-1.5 px-2.5 text-xs font-semibold text-[#10243A] max-w-[210px]"
+                  className="hidden md:block gov-input h-9 py-1 px-2.5 text-xs font-semibold text-[#10243A] max-w-[220px] truncate whitespace-nowrap leading-none"
                   aria-label="Select Active Election"
                 >
                   {allElections.map((el) => (

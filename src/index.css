@@ -213,7 +213,11 @@
 .civic-dark .gov-card h3,
 .civic-dark .gov-card h4,
 .civic-dark .gov-card h5,
-.civic-dark .gov-card .text-\[\#10243A\] {
+.civic-dark main h1,
+.civic-dark main h2,
+.civic-dark main h3,
+.civic-dark .gov-card .text-\[\#10243A\],
+.civic-dark main .text-\[\#10243A\] {
   color: #F8FAFC;
 }
 .civic-dark .gov-card .text-\[\#172B3A\] {
@@ -222,7 +226,8 @@
 .civic-dark .gov-card .text-\[\#718096\],
 .civic-dark .gov-card .text-slate-600,
 .civic-dark .gov-card .text-slate-500,
-.civic-dark .gov-card .text-slate-400 {
+.civic-dark .gov-card .text-slate-400,
+.civic-dark main .text-\[\#718096\] {
   color: #94A3B8;
 }
 .civic-dark .gov-card .text-slate-800,
@@ -230,6 +235,25 @@
 .civic-dark .gov-card .text-slate-900,
 .civic-dark .gov-card label {
   color: #E2E8F0;
+}
+.civic-dark .gov-card .bg-amber-50 {
+  background-color: rgba(197, 164, 93, 0.14);
+  border-color: rgba(251, 191, 36, 0.28);
+  color: #FDE68A;
+}
+.civic-dark .gov-card .text-amber-800,
+.civic-dark .gov-card .text-amber-900 {
+  color: #FDE68A;
+}
+.civic-dark .gov-card .bg-emerald-50 {
+  background-color: rgba(22, 132, 91, 0.16);
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #6EE7B7;
+}
+.civic-dark .gov-card .bg-rose-50 {
+  background-color: rgba(214, 69, 69, 0.16);
+  border-color: rgba(248, 113, 113, 0.28);
+  color: #FCA5A5;
 }
 .civic-dark .gov-card .bg-white,
 .civic-dark .gov-card .bg-\[\#F4F6F9\],
