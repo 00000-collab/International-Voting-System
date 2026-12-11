@@ -172,6 +172,39 @@ export default function App() {
     }
   }, []);
 
+  // Switch to Sepolia
+  const switchToSepolia = async () => {
+    if (!window.ethereum) return false;
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0xaa36a7' }]
+      });
+      return true;
+    } catch (switchError) {
+      if (switchError.code === 4902) {
+        try {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: '0xaa36a7',
+              chainName: 'Sepolia Testnet',
+              nativeCurrency: { name: 'SepoliaETH', symbol: 'ETH', decimals: 18 },
+              rpcUrls: [SEPOLIA_RPC_URL],
+              blockExplorerUrls: ['https://sepolia.etherscan.io']
+            }]
+          });
+          return true;
+        } catch (addErr) {
+          console.warn('Add Sepolia network declined:', addErr);
+          return false;
+        }
+      }
+      console.warn('Switch to Sepolia declined:', switchError);
+      return false;
+    }
+  };
+
   // Connect MetaMask
   const connectWallet = async () => {
     if (!window.ethereum) {
@@ -180,33 +213,50 @@ export default function App() {
     }
     try {
       setLoading(true);
-      const web3Provider = new ethers.BrowserProvider(window.ethereum);
+      let web3Provider = new ethers.BrowserProvider(window.ethereum);
       const accounts = await web3Provider.send('eth_requestAccounts', []);
-      const signer = await web3Provider.getSigner();
-      const network = await web3Provider.getNetwork();
-      const bal = await web3Provider.getBalance(accounts[0]);
+      let network = await web3Provider.getNetwork();
+
+      // Auto-prompt switching to Sepolia if MetaMask is on another network (prevents BAD_DATA 0x errors)
+      if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
+        const switched = await switchToSepolia();
+        if (switched) {
+          web3Provider = new ethers.BrowserProvider(window.ethereum);
+          network = await web3Provider.getNetwork();
+        }
+      }
+
+      const currentAcc = accounts[0];
+      const connectedChainId = Number(network.chainId);
+      const isSepolia = connectedChainId === SEPOLIA_CHAIN_ID;
+      const bal = await web3Provider.getBalance(currentAcc);
 
       setProvider(web3Provider);
-      const currentAcc = accounts[0];
       setAccount(currentAcc);
-      setChainId(Number(network.chainId));
+      setChainId(connectedChainId);
       setBalance(Number(ethers.formatEther(bal)).toFixed(4));
 
+      const signer = await web3Provider.getSigner();
       const currentContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
-      setContract(currentContract);
+      setContract(isSepolia ? currentContract : null);
 
-      const adminAddr = await currentContract.admin();
-      setAdminAddress(adminAddr);
-      setIsAdmin(adminAddr.toLowerCase() === currentAcc.toLowerCase());
-
-      const isVer = await currentContract.verifiers(currentAcc);
-      setIsVerifier(Boolean(isVer));
-
-      const isReg = await currentContract.registeredvoters(currentAcc);
-      setIsRegisteredVoter(Boolean(isReg));
+      // Always read contract state via Sepolia-bound contract (falls back to readContract if user declined network switch)
+      const queryContract = isSepolia
+        ? currentContract
+        : (readContract || new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, new ethers.JsonRpcProvider(SEPOLIA_RPC_URL)));
 
       try {
-        const rec = await currentContract.kycRecords(currentAcc);
+        const [adminAddr, isVer, isReg] = await Promise.all([
+          queryContract.admin(),
+          queryContract.verifiers(currentAcc),
+          queryContract.registeredvoters(currentAcc)
+        ]);
+        setAdminAddress(adminAddr);
+        setIsAdmin(adminAddr.toLowerCase() === currentAcc.toLowerCase());
+        setIsVerifier(Boolean(isVer));
+        setIsRegisteredVoter(Boolean(isReg));
+
+        const rec = await queryContract.kycRecords(currentAcc);
         setKycStatus(Number(rec.status));
         setKycRecord({
           identityHash: rec.identityHash,
@@ -215,12 +265,12 @@ export default function App() {
           authenticityScore: Number(rec.authenticityScore),
           rejectionReason: rec.rejectionReason
         });
-      } catch (e) {
-        console.warn('KYC record check error:', e);
+      } catch (readErr) {
+        console.warn('Contract state check warning:', readErr);
       }
 
-      if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
-        showNotification('warning', 'Please switch your wallet network to Sepolia Testnet (Chain ID 11155111).');
+      if (!isSepolia) {
+        showNotification('warning', 'Wallet connected on another network. Click "Switch to Sepolia" to submit transactions.');
       } else {
         showNotification('success', `Wallet connected: ${currentAcc.slice(0, 6)}...${currentAcc.slice(-4)}`);
       }
@@ -272,7 +322,7 @@ export default function App() {
       setKycRecord(null);
       setVoterEvtBalance(0);
       setUserHasVoted(false);
-      showNotification('info', 'Signed out and wallet disconnected.');
+      showNotification('info', 'Signed out successfully.');
     }
   };
 
@@ -289,31 +339,6 @@ export default function App() {
       showNotification('error', 'Failed to refresh blockchain state.');
     } finally {
       setIsRefreshing(false);
-    }
-  };
-
-  // Switch to Sepolia
-  const switchToSepolia = async () => {
-    if (!window.ethereum) return;
-    try {
-      await window.ethereum.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: '0xaa36a7' }]
-      });
-      await connectWallet();
-    } catch (switchError) {
-      if (switchError.code === 4902) {
-        await window.ethereum.request({
-          method: 'wallet_addEthereumChain',
-          params: [{
-            chainId: '0xaa36a7',
-            chainName: 'Sepolia Testnet',
-            nativeCurrency: { name: 'SepoliaETH', symbol: 'ETH', decimals: 18 },
-            rpcUrls: [SEPOLIA_RPC_URL],
-            blockExplorerUrls: ['https://sepolia.etherscan.io']
-          }]
-        });
-      }
     }
   };
 
@@ -346,7 +371,7 @@ export default function App() {
 
   // Fetch Global Contract State & All Elections Summary
   const fetchGlobalData = useCallback(async () => {
-    const activeContract = contract || readContract;
+    const activeContract = (contract && chainId === SEPOLIA_CHAIN_ID) ? contract : readContract;
     if (!activeContract) return;
 
     try {
@@ -418,11 +443,11 @@ export default function App() {
     } catch (err) {
       console.error('Global data fetch error:', err);
     }
-  }, [contract, readContract, account, selectedElectionId]);
+  }, [contract, readContract, account, chainId, selectedElectionId]);
 
   // Fetch Selected Election Details
   const fetchElectionDetails = useCallback(async (idToFetch) => {
-    const activeContract = contract || readContract;
+    const activeContract = (contract && chainId === SEPOLIA_CHAIN_ID) ? contract : readContract;
     if (!activeContract || !idToFetch || idToFetch <= 0) {
       setElectionData(null);
       setCandidatesList([]);
@@ -492,11 +517,11 @@ export default function App() {
     } catch (err) {
       console.error('Election details fetch error:', err);
     }
-  }, [contract, readContract, account]);
+  }, [contract, readContract, account, chainId]);
 
   // Listen to On-Chain Events with Deduplication
   useEffect(() => {
-    const activeContract = contract || readContract;
+    const activeContract = (contract && chainId === SEPOLIA_CHAIN_ID) ? contract : readContract;
     if (!activeContract) return;
 
     const seenTxHashes = new Set();
@@ -608,8 +633,13 @@ export default function App() {
 
   // Unified Transaction Handler
   const handleTx = async (actionName, txPromise, onSuccessCallback) => {
-    if (!contract) {
+    if (!account) {
       showNotification('error', 'Please connect your MetaMask wallet first.');
+      return;
+    }
+    if (!contract || chainId !== SEPOLIA_CHAIN_ID) {
+      showNotification('warning', 'Please switch your wallet to Sepolia Testnet first.');
+      await switchToSepolia();
       return;
     }
     try {
@@ -932,10 +962,13 @@ export default function App() {
               </button>
             </div>
 
-            {/* Network Switcher */}
-            {chainId && chainId !== SEPOLIA_CHAIN_ID && (
+            {/* Network Switcher (only shown if connected on wrong network) */}
+            {account && chainId && chainId !== SEPOLIA_CHAIN_ID && (
               <button
-                onClick={switchToSepolia}
+                onClick={async () => {
+                  const ok = await switchToSepolia();
+                  if (ok) await connectWallet();
+                }}
                 className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
               >
                 <AlertCircle className="w-3.5 h-3.5" />
@@ -998,7 +1031,7 @@ export default function App() {
                         onClick={handleDisconnectWallet}
                         className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-500/10 text-[#D64545] font-bold flex items-center justify-between cursor-pointer"
                       >
-                        <span>Sign Out / Disconnect</span>
+                        <span>Sign Out</span>
                         <LogOut className="w-3.5 h-3.5" />
                       </button>
                     </div>
