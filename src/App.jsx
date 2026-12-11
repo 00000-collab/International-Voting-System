@@ -39,10 +39,12 @@ import {
   ChevronRight,
   FileCheck2,
   Sun,
-  Moon
+  Moon,
+  Home
 } from 'lucide-react';
 
 const NAV_ITEMS = [
+  { id: 'home', label: 'Home', icon: Home },
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'elections', label: 'Elections', icon: Vote },
   { id: 'candidates', label: 'Candidates & Vote', icon: Users },
@@ -119,7 +121,7 @@ export default function App() {
   const [eventLogs, setEventLogs] = useState([]);
 
   // Navigation & UI State
-  const [activePage, setActivePage] = useState('overview');
+  const [activePage, setActivePage] = useState('home');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [darkTheme, setDarkTheme] = useState(true);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
@@ -1105,6 +1107,186 @@ export default function App() {
 
         {/* MAIN VIEWPORT */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 animate-fade-in">
+
+          {/* ==================== 0. HOME LANDING PAGE ==================== */}
+          {activePage === 'home' && (
+            <div className="space-y-8">
+              {/* Hero Showcase */}
+              <section className="gov-card overflow-hidden p-6 sm:p-8 lg:p-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  {/* Left: Institutional Title, Mission & Direct Action Buttons */}
+                  <div className="lg:col-span-7 space-y-6">
+                    <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#147D78]/15 border border-[#147D78]/35 text-xs font-semibold text-[#147D78]">
+                      <span className="w-2 h-2 rounded-full bg-[#16845B]" />
+                      <span>Sepolia On-Chain Governance • Verified Smart Contract</span>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.15] text-[#10243A]">
+                        International Decentralized Voting System
+                      </h1>
+                      <p className="text-sm sm:text-base text-[#718096] leading-relaxed max-w-2xl">
+                        An institutional-grade blockchain election platform built for universities and global civic organizations — combining Two-Step Identity &amp; Document KYC, non-transferable EVT ballot tokens, and transparent Sepolia smart-contract verification.
+                      </p>
+                    </div>
+
+                    {/* Primary Navigation Action Buttons */}
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <button
+                        onClick={() => setActivePage('candidates')}
+                        className="btn-primary px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
+                      >
+                        <Vote className="w-4 h-4" />
+                        <span>Open Voter Poll</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={() => setActivePage('kyc')}
+                        className="btn-navy px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
+                      >
+                        <UserCheck className="w-4 h-4 text-[#C5A45D]" />
+                        <span>2-Step KYC Verification</span>
+                      </button>
+
+                      <button
+                        onClick={() => setActivePage('overview')}
+                        className="btn-secondary px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-[#147D78]" />
+                        <span>Live Dashboard</span>
+                      </button>
+                    </div>
+
+                    {/* Live On-Chain Summary Strip */}
+                    <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#E2E8F0]">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Elections</div>
+                        <div className="text-xl font-bold tabular-nums text-[#10243A] mt-0.5">{electionCount}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Verified Voters</div>
+                        <div className="text-xl font-bold tabular-nums text-[#10243A] mt-0.5">{verifiedVoterCount}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Network</div>
+                        <div className="text-sm font-bold text-[#147D78] mt-1.5">Sepolia (11155111)</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Bespoke Institutional 3D Visual */}
+                  <div className="lg:col-span-5">
+                    <div className="relative rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-xl bg-[#071728]">
+                      <img
+                        src="/images/hero-civic-governance.jpg"
+                        alt="International Decentralized Voting System — Global Civic Governance"
+                        className="w-full h-auto object-cover aspect-[4/3] block"
+                      />
+                      <div className="p-3.5 bg-[#0A192C]/95 border-t border-white/10 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Selected Session</div>
+                          <div className="text-xs font-bold text-white truncate">
+                            {electionData ? `#${electionData.id} — ${electionData.name}` : 'Sepolia Contract Synchronized'}
+                          </div>
+                        </div>
+                        <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Quick-Access Portal Navigation Cards */}
+              <section className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#10243A]">Platform Portals &amp; Workflows</h2>
+                    <p className="text-xs text-[#718096]">Select any module below to participate, verify identity, inspect results, or administer elections.</p>
+                  </div>
+                  <a
+                    href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#147D78] hover:underline"
+                  >
+                    <span>Inspect Smart Contract on Etherscan</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {[
+                    {
+                      id: 'candidates',
+                      title: 'Voter Poll & Ballot',
+                      desc: 'Review registered candidates, claim your EVT ballot token, and cast your immutable on-chain vote.',
+                      cta: 'Go to Voter Poll',
+                      icon: Users,
+                      primary: true
+                    },
+                    {
+                      id: 'kyc',
+                      title: 'Voter Registration & KYC',
+                      desc: 'Complete Step 1 document upload & OCR scan, and track Step 2 authorized verifier approval.',
+                      cta: 'Open KYC Portal',
+                      icon: UserCheck
+                    },
+                    {
+                      id: 'elections',
+                      title: 'Elections Registry',
+                      desc: 'Browse upcoming, active, and completed election sessions and switch the active ballot view.',
+                      cta: 'Browse Elections',
+                      icon: Vote
+                    },
+                    {
+                      id: 'overview',
+                      title: 'Analytics & Overview',
+                      desc: 'Monitor real-time voter turnout, candidate vote distribution, countdown timers, and chain activity.',
+                      cta: 'Open Dashboard',
+                      icon: LayoutDashboard
+                    },
+                    {
+                      id: 'results',
+                      title: 'Official Election Results',
+                      desc: 'Inspect verified vote tallies, percentage breakdowns, and certified winners after voting closes.',
+                      cta: 'View Results',
+                      icon: BarChart3
+                    },
+                    {
+                      id: 'admin',
+                      title: 'Admin & Governance Console',
+                      desc: 'Create new elections, register candidates, authorize verifiers, and certify final results.',
+                      cta: 'Open Admin Console',
+                      icon: ShieldCheck
+                    }
+                  ].map((portal) => {
+                    const PortalIcon = portal.icon;
+                    return (
+                      <div key={portal.id} className="gov-card p-5 flex flex-col justify-between space-y-4">
+                        <div className="space-y-2.5">
+                          <div className="w-10 h-10 rounded-xl bg-[#147D78]/15 border border-[#147D78]/30 flex items-center justify-center">
+                            <PortalIcon className="w-5 h-5 text-[#147D78]" />
+                          </div>
+                          <h3 className="text-sm font-bold text-[#10243A]">{portal.title}</h3>
+                          <p className="text-xs text-[#718096] leading-relaxed">{portal.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => setActivePage(portal.id)}
+                          className={`w-full py-2.5 px-4 rounded-lg text-xs flex items-center justify-center space-x-1.5 cursor-pointer ${
+                            portal.primary ? 'btn-primary' : 'btn-secondary'
+                          }`}
+                        >
+                          <span>{portal.cta}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
+          )}
 
           {/* ==================== 1. OVERVIEW DASHBOARD ==================== */}
           {activePage === 'overview' && (
