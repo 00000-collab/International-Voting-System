@@ -227,7 +227,7 @@ export default function IdentityVerificationPortal({
       <div className="gov-card p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
           <div className="flex items-center space-x-3">
-            <div className="w-11 h-11 rounded-xl bg-[#147D78]/15 text-[#147D78] flex items-center justify-center border border-[#147D78]/30">
+            <div className="w-11 h-11 rounded-xl bg-[#2563EB]/15 text-[#2563EB] flex items-center justify-center border border-[#2563EB]/30">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
@@ -256,23 +256,23 @@ export default function IdentityVerificationPortal({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className={`p-3.5 rounded-xl border ${kycStatus >= 1 && kycStatus !== 3 ? 'bg-[#147D78]/10 border-[#147D78]/35' : 'bg-slate-50 border-slate-200'}`}>
+          <div className={`p-3.5 rounded-xl border ${kycStatus >= 1 && kycStatus !== 3 ? 'bg-[#2563EB]/10 border-[#2563EB]/35' : 'bg-slate-50 border-slate-200'}`}>
             <div className="font-bold text-slate-800 flex items-center space-x-1.5">
-              <span className="w-5 h-5 rounded-full bg-[#147D78] text-white text-[11px] flex items-center justify-center">1</span>
+              <span className="w-5 h-5 rounded-full bg-[#2563EB] text-white text-[11px] flex items-center justify-center">1</span>
               <span>Step 1: Document Upload &amp; OCR</span>
             </div>
             <p className="text-slate-500 mt-1">Upload CNIC, Passport or Driving License. System scans text &amp; verifies authenticity.</p>
           </div>
-          <div className={`p-3.5 rounded-xl border ${kycStatus === 2 ? 'bg-[#147D78]/10 border-[#147D78]/35' : kycStatus === 1 ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
+          <div className={`p-3.5 rounded-xl border ${kycStatus === 2 ? 'bg-[#2563EB]/10 border-[#2563EB]/35' : kycStatus === 1 ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
             <div className="font-bold text-slate-800 flex items-center space-x-1.5">
-              <span className="w-5 h-5 rounded-full bg-[#147D78] text-white text-[11px] flex items-center justify-center">2</span>
+              <span className="w-5 h-5 rounded-full bg-[#2563EB] text-white text-[11px] flex items-center justify-center">2</span>
               <span>Step 2: Verifier Double Check</span>
             </div>
             <p className="text-slate-500 mt-1">Authorized Verifier audits your Step 1 hashes &amp; score and approves registration on-chain.</p>
           </div>
-          <div className={`p-3.5 rounded-xl border ${isRegisteredVoter ? 'bg-[#147D78]/10 border-[#147D78]/35' : 'bg-slate-50 border-slate-200'}`}>
+          <div className={`p-3.5 rounded-xl border ${isRegisteredVoter ? 'bg-[#2563EB]/10 border-[#2563EB]/35' : 'bg-slate-50 border-slate-200'}`}>
             <div className="font-bold text-slate-800 flex items-center space-x-1.5">
-              <span className="w-5 h-5 rounded-full bg-[#147D78] text-white text-[11px] flex items-center justify-center">3</span>
+              <span className="w-5 h-5 rounded-full bg-[#2563EB] text-white text-[11px] flex items-center justify-center">3</span>
               <span>Voting Eligibility Unlocked</span>
             </div>
             <p className="text-slate-500 mt-1">Unverified or Step-1-only users are strictly blocked from claiming EVT or voting.</p>
@@ -337,7 +337,7 @@ export default function IdentityVerificationPortal({
                       onClick={() => { setDocType(type); setAuditResult(null); }}
                       className={`py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         docType === type
-                          ? 'bg-[#147D78] text-white border-[#147D78] shadow-sm'
+                          ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm'
                           : 'btn-secondary'
                       }`}
                     >
@@ -349,7 +349,7 @@ export default function IdentityVerificationPortal({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-[#172033] uppercase tracking-wider mb-1">
                     2. Full Legal Name
                   </label>
                   <input
@@ -361,7 +361,7 @@ export default function IdentityVerificationPortal({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-[#172033] uppercase tracking-wider mb-1">
                     3. {docType} Number
                   </label>
                   <input
@@ -373,7 +373,7 @@ export default function IdentityVerificationPortal({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#172B3A] uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-[#172033] uppercase tracking-wider mb-1">
                     4. Date of Birth
                   </label>
                   <input
@@ -389,8 +389,8 @@ export default function IdentityVerificationPortal({
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   5. Upload {docType} Image (PNG / JPG / WEBP)
                 </label>
-                <label className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-[#147D78]/10 hover:border-[#147D78] transition cursor-pointer">
-                  <Upload className="w-6 h-6 text-[#147D78] mb-1.5" />
+                <label className="flex flex-col items-center justify-center w-full p-4 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 hover:bg-[#2563EB]/10 hover:border-[#2563EB] transition cursor-pointer">
+                  <Upload className="w-6 h-6 text-[#2563EB] mb-1.5" />
                   <span className="text-xs font-semibold text-slate-700">
                     {selectedFile ? selectedFile.name : `Click to upload ${docType} front image`}
                   </span>
@@ -457,7 +457,7 @@ export default function IdentityVerificationPortal({
                   disabled={scanProgress.active || !selectedFile}
                   className="py-2.5 px-3 btn-secondary rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5"
                 >
-                  <ScanLine className="w-4 h-4 text-[#147D78]" />
+                  <ScanLine className="w-4 h-4 text-[#2563EB]" />
                   <span>Scan &amp; Verify Authenticity</span>
                 </button>
 
@@ -602,18 +602,18 @@ export default function IdentityVerificationPortal({
           {/* Verification History */}
           {historyList.length > 0 && (
             <div className="pt-4 border-t border-slate-100 space-y-2">
-              <h5 className="text-xs font-bold text-[#10243A] uppercase tracking-wider">Verification History</h5>
+              <h5 className="text-xs font-bold text-[#10213A] uppercase tracking-wider">Verification History</h5>
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                 {historyList.map((item) => (
                   <div key={item.wallet} className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
                     <div>
-                      <span className="font-mono font-semibold text-[#172B3A]">{item.wallet.slice(0, 8)}...{item.wallet.slice(-6)}</span>
-                      <span className="text-[11px] text-[#718096] ml-2">({item.docType} • {item.authenticityScore}/100)</span>
+                      <span className="font-mono font-semibold text-[#172033]">{item.wallet.slice(0, 8)}...{item.wallet.slice(-6)}</span>
+                      <span className="text-[11px] text-[#667085] ml-2">({item.docType} • {item.authenticityScore}/100)</span>
                     </div>
                     <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
                       item.status === 2
-                        ? 'bg-emerald-50 text-[#16845B] border border-emerald-200'
-                        : 'bg-rose-50 text-[#D64545] border border-rose-200'
+                        ? 'bg-emerald-50 text-[#16A34A] border border-emerald-200'
+                        : 'bg-rose-50 text-[#DC2626] border border-rose-200'
                     }`}>
                       {item.status === 2 ? 'Verified' : 'Rejected'}
                     </span>

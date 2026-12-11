@@ -40,15 +40,19 @@ import {
   FileCheck2,
   Sun,
   Moon,
-  Home
+  Home,
+  Shield,
+  Eye,
+  FileText,
+  Layers
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'elections', label: 'Elections', icon: Vote },
-  { id: 'candidates', label: 'Candidates & Vote', icon: Users },
-  { id: 'kyc', label: 'Voter Registration & KYC', icon: UserCheck },
+  { id: 'candidates', label: 'Candidates & Voting', icon: Users },
+  { id: 'kyc', label: 'Voter Registration', icon: UserCheck },
   { id: 'results', label: 'Election Results', icon: BarChart3 },
   { id: 'audit', label: 'Audit History', icon: History },
   { id: 'admin', label: 'Admin Console', icon: ShieldCheck },
@@ -67,11 +71,11 @@ function getElectionStatusInfo(e, nowTs) {
 
 function StatusBadge({ label, tone }) {
   const styles = {
-    success: 'badge-success bg-emerald-50 text-[#16845B] border-emerald-200',
-    error: 'badge-error bg-rose-50 text-[#D64545] border-rose-200',
-    gold: 'badge-gold bg-amber-50 text-amber-800 border-amber-200',
-    navy: 'badge-navy bg-[#10243A]/10 text-[#10243A] border-[#10243A]/20',
-    slate: 'badge-slate bg-slate-100 text-[#718096] border-[#E2E8F0]'
+    success: 'badge-success bg-green-50 text-[#16A34A] border-green-200',
+    error: 'badge-error bg-red-50 text-[#DC2626] border-red-200',
+    gold: 'badge-gold bg-amber-50 text-[#D97706] border-amber-200',
+    navy: 'badge-navy bg-[#10213A]/10 text-[#10213A] border-[#10213A]/20',
+    slate: 'badge-slate bg-slate-100 text-[#667085] border-[#E2E8F0]'
   };
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${styles[tone] || styles.slate}`}>
@@ -123,7 +127,8 @@ export default function App() {
   // Navigation & UI State
   const [activePage, setActivePage] = useState('home');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [darkTheme, setDarkTheme] = useState(true);
+  const [darkTheme, setDarkTheme] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -469,6 +474,8 @@ export default function App() {
       }
     } catch (err) {
       console.error('Global data fetch error:', err);
+    } finally {
+      setInitialLoading(false);
     }
   }, [contract, readContract, account, chainId, selectedElectionId]);
 
@@ -850,182 +857,173 @@ export default function App() {
   const currentStatusInfo = getElectionStatusInfo(electionData, nowTimestamp);
 
   return (
-    <div className={`min-h-screen flex transition-colors duration-200 ${darkTheme ? 'civic-dark' : 'civic-light-bg'}`}>
-      {/* MOBILE SIDEBAR BACKDROP */}
+    <div className={`min-h-screen flex flex-col transition-colors duration-200 ${darkTheme ? 'civic-dark' : 'civic-light-bg'}`}>
+      {/* MOBILE / TABLET NAVIGATION DRAWER */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 bg-[#10243A]/50 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
-      )}
-
-      {/* SIDEBAR NAVIGATION (#0A192C Deep Institutional Navy) */}
-      <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#0A192C] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ${
-          mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-        style={{ width: '264px' }}
-      >
-        <div>
-          {/* Crest & Brand */}
-          <div className="px-5 py-4 border-b border-white/10 civic-globe-bg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-lg bg-[#147D78]/25 border border-[#C5A45D]/45 flex items-center justify-center shadow-sm">
-                  <Globe className="w-4.5 h-4.5 text-[#C5A45D]" />
-                </div>
-                <div>
-                  <div className="text-[13px] font-bold tracking-tight text-white leading-tight">
-                    International Voting
+        <div className="fixed inset-0 z-50 xl:hidden flex">
+          <div className="fixed inset-0 bg-[#10213A]/60 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
+          <div className="relative z-10 w-72 max-w-[85vw] bg-[#10213A] text-white h-full flex flex-col justify-between shadow-2xl">
+            <div>
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div className="flex items-center space-x-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#2563EB] flex items-center justify-center">
+                    <Globe className="w-4 h-4 text-white" />
                   </div>
-                  <div className="text-[11px] font-medium text-slate-400 tracking-wide">
-                    Sepolia Governance
+                  <div>
+                    <div className="text-xs font-bold text-white leading-tight">International Voting</div>
+                    <div className="text-[10px] text-slate-300">Sepolia Governance</div>
                   </div>
                 </div>
+                <button onClick={() => setMobileNavOpen(false)} className="text-slate-300 hover:text-white p-1" aria-label="Close navigation">
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button onClick={() => setMobileNavOpen(false)} className="lg:hidden text-slate-300 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
+              <nav className="p-3 space-y-1">
+                {NAV_ITEMS.filter((item) => item.id !== 'admin' || isAdmin).map((item) => {
+                  const Icon = item.icon;
+                  const active = activePage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setActivePage(item.id); setMobileNavOpen(false); }}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        active ? 'bg-[#2563EB] text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center space-x-2.5">
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                      </span>
+                      {item.id === 'kyc' && kycStatus === 1 && (
+                        <span className="w-2 h-2 rounded-full bg-[#D97706]" title="Pending Review" />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="p-4 border-t border-white/10 text-[11px] text-slate-300 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Network</span>
+                <span className="text-emerald-400 font-semibold">Sepolia ({SEPOLIA_CHAIN_ID})</span>
+              </div>
+              <div className="font-mono text-[10px] text-slate-400 truncate">{CONTRACT_ADDRESS}</div>
             </div>
           </div>
+        </div>
+      )}
 
-          {/* Nav Links */}
-          <nav className="p-3 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
+      {/* SECTION 1: INSTITUTIONAL TOP NAVIGATION BAR */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          {/* Left: Brand & Mobile Menu Trigger */}
+          <div className="flex items-center space-x-3 min-w-0">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="xl:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172033]"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setActivePage('home')}
+              className="flex items-center space-x-2.5 text-left cursor-pointer group min-w-0"
+            >
+              <div className="w-9 h-9 rounded-lg bg-[#10213A] flex items-center justify-center flex-shrink-0 shadow-sm group-hover:bg-[#18365B] transition">
+                <Globe className="w-4.5 h-4.5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <div className="brand-title text-sm font-bold text-[#10213A] tracking-tight truncate">
+                  International Voting System
+                </div>
+                <div className="text-[10px] font-medium text-[#667085] hidden sm:block">
+                  Blockchain Governance Infrastructure
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {/* Center: Institutional Horizontal Navigation (Desktop xl+) */}
+          <nav className="hidden xl:flex items-center space-x-0.5">
+            {NAV_ITEMS.filter((item) => item.id !== 'admin' || isAdmin).map((item) => {
               const active = activePage === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => { setActivePage(item.id); setMobileNavOpen(false); }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  onClick={() => setActivePage(item.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[#147D78]/20 text-white border border-[#147D78]/45 shadow-sm'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-100 border border-transparent'
+                      ? 'header-nav-btn-active bg-[#2563EB] text-white shadow-xs'
+                      : 'header-nav-btn text-[#667085] hover:text-[#10213A] hover:bg-slate-100'
                   }`}
                 >
-                  <span className="flex items-center space-x-3">
-                    <Icon className={`w-4 h-4 ${active ? 'text-[#147D78]' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.id === 'kyc' && kycStatus === 1 && (
-                    <span className="w-2 h-2 rounded-full bg-[#C5A45D]" title="Pending Review" />
-                  )}
+                  {item.label}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        {/* Sidebar Footer: Contract Trust Badge */}
-        <div className="p-4 border-t border-white/10 space-y-2 text-[11px] text-slate-300">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-400 uppercase tracking-wider font-semibold">Network</span>
-            <span className="text-emerald-300 font-semibold flex items-center space-x-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>Sepolia</span>
-            </span>
-          </div>
-          <div className="font-mono text-[10px] text-slate-400 truncate">
-            {CONTRACT_ADDRESS}
-          </div>
-          <a
-            href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center space-x-1 text-[#C5A45D] hover:underline font-medium"
-          >
-            <span>Verify on Etherscan</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT SHELL */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* TOP NAVIGATION BAR */}
-        <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center space-x-3 min-w-0">
-            <button
-              onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172B3A]"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-wider text-[#718096] font-semibold">
-                International E-Voting
-              </div>
-              <h1 className="text-base sm:text-lg font-bold text-[#10243A] tracking-tight truncate">{currentNav.label}</h1>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => setDarkTheme((prev) => !prev)}
-              title={darkTheme ? 'Switch to Institutional Light Theme' : 'Switch to Civic Dark Theme'}
-              className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] cursor-pointer transition"
-            >
-              {darkTheme ? <Sun className="w-4 h-4 text-[#C5A45D]" /> : <Moon className="w-4 h-4" />}
-            </button>
-            {/* Election Session Quick Selector & Refresh */}
-            <div className="flex items-center space-x-1.5">
-              {electionCount > 0 && (
-                <select
-                  value={selectedElectionId}
-                  onChange={(e) => setSelectedElectionId(Number(e.target.value))}
-                  className="hidden md:block gov-input h-9 py-1 px-2.5 text-xs font-semibold text-[#10243A] max-w-[220px] truncate whitespace-nowrap leading-none"
-                  aria-label="Select Active Election"
-                >
-                  {allElections.map((el) => (
-                    <option key={el.id} value={el.id}>
-                      #{el.id} — {el.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <button
-                onClick={handleRefreshAll}
-                disabled={isRefreshing}
-                className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] cursor-pointer transition"
-                title="Refresh Blockchain State"
-              >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#147D78]' : ''}`} />
-              </button>
+          {/* Right: Network Indicator, Refresh, Theme, Wallet */}
+          <div className="flex items-center space-x-2 flex-shrink-0">
+            {/* Active Network Indicator */}
+            <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] header-icon-btn text-[11px] font-semibold">
+              <span className={`w-2 h-2 rounded-full ${chainId && chainId !== SEPOLIA_CHAIN_ID ? 'bg-[#D97706]' : 'bg-[#16A34A]'}`} />
+              <span>{chainId && chainId !== SEPOLIA_CHAIN_ID ? 'Wrong Network' : 'Sepolia'}</span>
             </div>
 
-            {/* Network Switcher (only shown if connected on wrong network) */}
             {account && chainId && chainId !== SEPOLIA_CHAIN_ID && (
               <button
                 onClick={async () => {
                   const ok = await switchToSepolia();
                   if (ok) await connectWallet();
                 }}
-                className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-[#D97706] text-xs font-semibold flex items-center space-x-1 cursor-pointer"
               >
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>Switch to Sepolia</span>
+                <span className="hidden md:inline">Switch to Sepolia</span>
               </button>
             )}
+
+            <button
+              onClick={handleRefreshAll}
+              disabled={isRefreshing}
+              className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#667085] hover:text-[#2563EB] cursor-pointer transition"
+              title="Refresh Blockchain State"
+              aria-label="Refresh Blockchain State"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#2563EB]' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => setDarkTheme((prev) => !prev)}
+              title={darkTheme ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+              aria-label="Toggle Theme"
+              className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#667085] hover:text-[#2563EB] cursor-pointer transition"
+            >
+              {darkTheme ? <Sun className="w-4 h-4 text-[#D97706]" /> : <Moon className="w-4 h-4" />}
+            </button>
 
             {/* Connected Wallet Profile & Switch / Sign Out Dropdown */}
             {account ? (
               <div className="relative">
                 <button
                   onClick={() => setWalletMenuOpen((prev) => !prev)}
-                  className="wallet-pill flex items-center space-x-2.5 bg-[#F4F6F9] border border-[#E2E8F0] rounded-lg px-3 py-1.5 cursor-pointer hover:border-[#147D78] transition"
+                  className="wallet-pill flex items-center space-x-2 bg-[#F5F7FB] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-[#2563EB] transition"
                 >
-                  <div className="w-2 h-2 rounded-full bg-[#16845B]" />
+                  <div className="w-2 h-2 rounded-full bg-[#16A34A]" />
                   <div className="text-right leading-tight">
-                    <div className="wallet-pill-addr text-xs font-mono font-bold text-[#10243A]">
+                    <div className="wallet-pill-addr text-xs font-mono font-bold text-[#10213A]">
                       {account.slice(0, 6)}...{account.slice(-4)}
                     </div>
-                    <div className="text-[10px] font-semibold text-[#147D78]">{balance} ETH</div>
+                    <div className="text-[10px] font-semibold text-[#2563EB] hidden sm:block">{balance} ETH</div>
                   </div>
                 </button>
 
                 {walletMenuOpen && (
                   <div className="absolute right-0 mt-2 w-60 rounded-xl gov-card p-2 shadow-xl z-50 space-y-1 text-xs animate-fade-in">
                     <div className="px-3 py-2 border-b border-[#E2E8F0]">
-                      <div className="text-[10px] uppercase font-bold text-[#718096]">Connected Wallet</div>
-                      <div className="font-mono font-semibold text-[#10243A] break-all mt-0.5">{account}</div>
+                      <div className="text-[10px] uppercase font-bold text-[#667085]">Connected Wallet</div>
+                      <div className="font-mono font-semibold text-[#10213A] break-all mt-0.5">{account}</div>
                     </div>
                     <button
                       onClick={() => {
@@ -1033,32 +1031,32 @@ export default function App() {
                         setWalletMenuOpen(false);
                         showNotification('success', 'Wallet address copied to clipboard.');
                       }}
-                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#2563EB]/10 font-semibold flex items-center justify-between cursor-pointer"
                     >
                       <span>Copy Address</span>
-                      <Check className="w-3.5 h-3.5 text-[#147D78]" />
+                      <Check className="w-3.5 h-3.5 text-[#2563EB]" />
                     </button>
                     <button
                       onClick={handleSwitchWallet}
-                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between cursor-pointer"
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#2563EB]/10 font-semibold flex items-center justify-between cursor-pointer"
                     >
                       <span>Switch Wallet Account</span>
-                      <RefreshCw className="w-3.5 h-3.5 text-[#147D78]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-[#2563EB]" />
                     </button>
                     <a
                       href={`https://sepolia.etherscan.io/address/${account}`}
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => setWalletMenuOpen(false)}
-                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#147D78]/10 font-semibold flex items-center justify-between"
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#2563EB]/10 font-semibold flex items-center justify-between"
                     >
                       <span>View on Etherscan</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-[#718096]" />
+                      <ExternalLink className="w-3.5 h-3.5 text-[#667085]" />
                     </a>
                     <div className="border-t border-[#E2E8F0] pt-1">
                       <button
                         onClick={handleDisconnectWallet}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-500/10 text-[#D64545] font-bold flex items-center justify-between cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-500/10 text-[#DC2626] font-bold flex items-center justify-between cursor-pointer"
                       >
                         <span>Sign Out</span>
                         <LogOut className="w-3.5 h-3.5" />
@@ -1071,235 +1069,375 @@ export default function App() {
               <button
                 onClick={connectWallet}
                 disabled={loading}
-                className="btn-primary px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 cursor-pointer"
+                className="btn-primary px-3.5 py-2 rounded-lg text-xs flex items-center space-x-1.5 cursor-pointer"
               >
                 {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
                 <span>Connect Wallet</span>
               </button>
             )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* TOAST NOTIFICATION */}
-        {statusMsg.text && (
-          <div className="px-4 sm:px-6 lg:px-8 pt-4">
-            <div
-              className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold shadow-sm animate-fade-in ${
-                statusMsg.type === 'error'
-                  ? darkTheme ? 'bg-rose-950/60 border-rose-500/35 text-rose-200' : 'bg-rose-50 border-rose-200 text-[#D64545]'
-                  : statusMsg.type === 'success'
-                  ? darkTheme ? 'bg-emerald-950/60 border-emerald-500/35 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-[#16845B]'
-                  : statusMsg.type === 'warning'
-                  ? darkTheme ? 'bg-amber-950/60 border-amber-500/35 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'
-                  : darkTheme ? 'bg-[#0E2238] border-slate-600/40 text-slate-200' : 'bg-white border-[#E2E8F0] text-[#10243A]'
-              }`}
-            >
-              <div className="flex items-center space-x-2.5">
-                {statusMsg.type === 'error' ? <AlertCircle className="w-4 h-4 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 flex-shrink-0" />}
-                <span>{statusMsg.text}</span>
-              </div>
-              <button onClick={() => setStatusMsg({ type: '', text: '' })} className="ml-3 opacity-60 hover:opacity-100">
-                <X className="w-3.5 h-3.5" />
-              </button>
+      {/* TOAST NOTIFICATION */}
+      {statusMsg.text && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div
+            className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold shadow-sm animate-fade-in ${
+              statusMsg.type === 'error'
+                ? darkTheme ? 'bg-red-950/60 border-red-500/35 text-red-200' : 'bg-red-50 border-red-200 text-[#DC2626]'
+                : statusMsg.type === 'success'
+                ? darkTheme ? 'bg-green-950/60 border-green-500/35 text-green-200' : 'bg-green-50 border-green-200 text-[#16A34A]'
+                : statusMsg.type === 'warning'
+                ? darkTheme ? 'bg-amber-950/60 border-amber-500/35 text-amber-200' : 'bg-amber-50 border-amber-200 text-[#D97706]'
+                : darkTheme ? 'bg-[#10213A] border-slate-600/40 text-slate-200' : 'bg-white border-[#E2E8F0] text-[#10213A]'
+            }`}
+          >
+            <div className="flex items-center space-x-2.5">
+              {statusMsg.type === 'error' ? <AlertCircle className="w-4 h-4 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 flex-shrink-0" />}
+              <span>{statusMsg.text}</span>
             </div>
+            <button onClick={() => setStatusMsg({ type: '', text: '' })} className="ml-3 opacity-60 hover:opacity-100" aria-label="Dismiss notification">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MAIN VIEWPORT */}
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-8 animate-fade-in">
+
+        {/* ==================== 0. INSTITUTIONAL HOME PAGE (8 SECTIONS) ==================== */}
+        {activePage === 'home' && (
+          <div className="space-y-12">
+            {/* SECTION 2: PROFESSIONAL SPLIT-LAYOUT HERO */}
+            <section className="gov-card p-6 sm:p-10 lg:p-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-[#2563EB]/10 border border-[#2563EB]/25 text-[11px] font-bold tracking-wider uppercase text-[#2563EB]">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>SECURE BLOCKCHAIN GOVERNANCE</span>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12] text-[#10213A]">
+                      Democracy, Secured by Blockchain.
+                    </h1>
+                    <p className="text-sm sm:text-base text-[#667085] leading-relaxed max-w-xl">
+                      A transparent and verifiable digital voting infrastructure designed for modern institutions, universities, and global organizations.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <button
+                      onClick={() => setActivePage('elections')}
+                      className="btn-primary px-6 py-3 rounded-lg text-sm flex items-center space-x-2 cursor-pointer"
+                    >
+                      <span>Explore Elections</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        const el = document.getElementById('how-it-works');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="btn-secondary px-6 py-3 rounded-lg text-sm cursor-pointer"
+                    >
+                      How It Works
+                    </button>
+                  </div>
+
+                  {/* Trust Information Strip */}
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 border-t border-[#E2E8F0] text-xs font-medium text-[#667085]">
+                    <span className="inline-flex items-center space-x-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
+                      <span>Ethereum Sepolia Testnet</span>
+                    </span>
+                    <span className="inline-flex items-center space-x-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <span>Blockchain Verified Transactions</span>
+                    </span>
+                    <span className="inline-flex items-center space-x-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#10213A]" />
+                      <span>Transparent Election Records</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right: Custom Institutional Hero Illustration */}
+                <div className="lg:col-span-5">
+                  <div className="rounded-xl overflow-hidden border border-[#E2E8F0] shadow-md bg-[#F5F7FB]">
+                    <img
+                      src="/images/hero-democracy.jpg"
+                      alt="Global Digital Democracy — Connected Network Nodes and Verified Ballot"
+                      className="w-full h-auto object-cover aspect-[4/3] block"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 3: LIVE PLATFORM STATISTICS */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#667085]">Live Platform Statistics</h2>
+                <span className="text-xs text-[#667085]">Synced with Sepolia Contract</span>
+              </div>
+              {initialLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div key={n} className="gov-card p-5 animate-pulse space-y-2">
+                      <div className="h-3 w-24 bg-slate-200 rounded" />
+                      <div className="h-7 w-16 bg-slate-200 rounded" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="gov-card p-5">
+                    <div className="text-xs font-semibold text-[#667085]">Total Elections</div>
+                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{electionCount}</div>
+                  </div>
+                  <div className="gov-card p-5">
+                    <div className="text-xs font-semibold text-[#667085]">Registered Voters</div>
+                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{verifiedVoterCount}</div>
+                  </div>
+                  <div className="gov-card p-5">
+                    <div className="text-xs font-semibold text-[#667085]">Total Candidates</div>
+                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{totalCandidatesAll}</div>
+                  </div>
+                  <div className="gov-card p-5">
+                    <div className="text-xs font-semibold text-[#667085]">Blockchain Network</div>
+                    <div className="mt-2 text-base font-bold text-[#2563EB] flex items-center space-x-2">
+                      <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                      <span>Sepolia ({SEPOLIA_CHAIN_ID})</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* SECTION 4: CURRENT ELECTION SPOTLIGHT */}
+            <section className="gov-card p-6 sm:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Current Election</div>
+                  <h2 className="text-xl font-bold text-[#10213A] mt-0.5">
+                    {electionData ? `#${electionData.id} — ${electionData.name}` : 'No Election Session Active'}
+                  </h2>
+                </div>
+                {electionData && <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />}
+              </div>
+
+              {!electionData ? (
+                <div className="py-6 text-center space-y-2">
+                  <p className="text-sm text-[#667085]">No election records are currently loaded from the smart contract.</p>
+                </div>
+              ) : (
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1 text-xs">
+                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                      <div className="text-[11px] font-semibold text-[#667085]">Schedule</div>
+                      <div className="mt-1 font-medium text-[#172033]">
+                        {electionData.starttime > 0
+                          ? `${new Date(electionData.starttime * 1000).toLocaleDateString()} — ${new Date(electionData.endtime * 1000).toLocaleDateString()}`
+                          : 'Scheduled by Administrator'}
+                      </div>
+                    </div>
+                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                      <div className="text-[11px] font-semibold text-[#667085]">Registered Candidates</div>
+                      <div className="mt-1 text-base font-bold tabular-nums text-[#10213A]">
+                        {electionData.activecandidates} Active / {electionData.totalcandidates} Total
+                      </div>
+                    </div>
+                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                      <div className="text-[11px] font-semibold text-[#667085]">Voter Participation</div>
+                      <div className="mt-1 text-base font-bold tabular-nums text-[#2563EB]">
+                        {totalVotesInSelected} Vote{totalVotesInSelected === 1 ? '' : 's'} Cast
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setActivePage('candidates')}
+                    className="btn-navy px-5 py-3 rounded-lg text-xs flex items-center justify-center space-x-2 cursor-pointer flex-shrink-0"
+                  >
+                    <span>View Election Details</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* SECTION 5: PLATFORM CAPABILITIES */}
+            <section className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-[#10213A]">Platform Capabilities</h2>
+                <p className="text-xs text-[#667085] mt-1">Core institutional infrastructure powering verified digital elections.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {[
+                  {
+                    title: 'Secure Digital Voting',
+                    desc: 'Transparent and immutable on-chain ballot casting.',
+                    icon: Vote
+                  },
+                  {
+                    title: 'Two-Step Identity Verification',
+                    desc: 'Document verification and authorized verifier approval.',
+                    icon: UserCheck
+                  },
+                  {
+                    title: 'Real-Time Election Analytics',
+                    desc: 'Monitor voter turnout and candidate vote distribution.',
+                    icon: BarChart3
+                  },
+                  {
+                    title: 'Blockchain Auditability',
+                    desc: 'Verify election activity and transaction history.',
+                    icon: History
+                  }
+                ].map((cap) => {
+                  const CapIcon = cap.icon;
+                  return (
+                    <div key={cap.title} className="gov-card p-5 space-y-3">
+                      <div className="w-10 h-10 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
+                        <CapIcon className="w-5 h-5 text-[#2563EB]" />
+                      </div>
+                      <h3 className="text-sm font-bold text-[#10213A]">{cap.title}</h3>
+                      <p className="text-xs text-[#667085] leading-relaxed">{cap.desc}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* SECTION 6: HOW IT WORKS */}
+            <section id="how-it-works" className="gov-card p-6 sm:p-8 space-y-6">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Participation Workflow</div>
+                <h2 className="text-xl font-bold text-[#10213A] mt-0.5">How It Works</h2>
+                <p className="text-xs text-[#667085] mt-1">
+                  All participants must satisfy identity verification and EVT ballot eligibility requirements enforced on-chain before casting a vote.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {[
+                  {
+                    step: '01',
+                    title: 'Voter Registration',
+                    desc: 'Connect your MetaMask wallet on Sepolia and prepare an official identity document (CNIC, Passport, or Driving License).'
+                  },
+                  {
+                    step: '02',
+                    title: 'Two-Step KYC Verification',
+                    desc: 'Complete Step 1 document OCR scan and hash submission, followed by Step 2 on-chain approval from an Authorized Verifier.'
+                  },
+                  {
+                    step: '03',
+                    title: 'Ballot Token Eligibility & Voting',
+                    desc: 'Claim your single non-transferable EVT ballot token once verified, review candidates, and cast one irreversible ballot.'
+                  },
+                  {
+                    step: '04',
+                    title: 'Transparent Results & Verification',
+                    desc: 'Track tallies, inspect transaction hashes on Sepolia Etherscan, and view certified winners once the election concludes.'
+                  }
+                ].map((item) => (
+                  <div key={item.step} className="p-4 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] space-y-2">
+                    <div className="text-xs font-mono font-bold text-[#2563EB]">STEP {item.step}</div>
+                    <h3 className="text-sm font-bold text-[#10213A]">{item.title}</h3>
+                    <p className="text-xs text-[#667085] leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 7: SECURITY & TRANSPARENCY */}
+            <section className="gov-card p-6 sm:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#10213A]">Security &amp; Transparency Architecture</h2>
+                  <p className="text-xs text-[#667085] mt-0.5">Verifiable governance controls enforced by the deployed V5 smart contract.</p>
+                </div>
+                <a
+                  href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+                >
+                  <span>Inspect Contract on Etherscan</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                {[
+                  {
+                    title: 'Blockchain-Based Voting Records',
+                    desc: 'Ballot submissions and election state transitions are recorded on Ethereum Sepolia.'
+                  },
+                  {
+                    title: 'Authorized Verifier Approval',
+                    desc: 'Voter eligibility requires explicit on-chain attestation from an Admin-authorized Verifier.'
+                  },
+                  {
+                    title: 'Wallet-Based Participation',
+                    desc: 'Actions are signed directly by each participant’s MetaMask wallet without custodial intermediaries.'
+                  },
+                  {
+                    title: 'Smart Contract Verification',
+                    desc: 'Single-use EVT token burning prevents duplicate votes within the same election session.'
+                  },
+                  {
+                    title: 'Publicly Inspectable Activity',
+                    desc: 'Every election event, candidate tally, and transaction hash can be independently inspected on Sepolia Etherscan.'
+                  }
+                ].map((sec) => (
+                  <div key={sec.title} className="p-4 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0] space-y-1.5">
+                    <div className="flex items-center space-x-2">
+                      <Shield className="w-4 h-4 text-[#2563EB]" />
+                      <h3 className="font-bold text-[#10213A]">{sec.title}</h3>
+                    </div>
+                    <p className="text-[#667085] leading-relaxed">{sec.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         )}
-
-        {/* MAIN VIEWPORT */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 animate-fade-in">
-
-          {/* ==================== 0. HOME LANDING PAGE ==================== */}
-          {activePage === 'home' && (
-            <div className="space-y-8">
-              {/* Hero Showcase */}
-              <section className="gov-card overflow-hidden p-6 sm:p-8 lg:p-10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                  {/* Left: Institutional Title, Mission & Direct Action Buttons */}
-                  <div className="lg:col-span-7 space-y-6">
-                    <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#147D78]/15 border border-[#147D78]/35 text-xs font-semibold text-[#147D78]">
-                      <span className="w-2 h-2 rounded-full bg-[#16845B]" />
-                      <span>Sepolia On-Chain Governance • Verified Smart Contract</span>
-                    </div>
-
-                    <div className="space-y-3">
-                      <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.15] text-[#10243A]">
-                        International Decentralized Voting System
-                      </h1>
-                      <p className="text-sm sm:text-base text-[#718096] leading-relaxed max-w-2xl">
-                        An institutional-grade blockchain election platform built for universities and global civic organizations — combining Two-Step Identity &amp; Document KYC, non-transferable EVT ballot tokens, and transparent Sepolia smart-contract verification.
-                      </p>
-                    </div>
-
-                    {/* Primary Navigation Action Buttons */}
-                    <div className="flex flex-wrap gap-3 pt-1">
-                      <button
-                        onClick={() => setActivePage('candidates')}
-                        className="btn-primary px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
-                      >
-                        <Vote className="w-4 h-4" />
-                        <span>Open Voter Poll</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        onClick={() => setActivePage('kyc')}
-                        className="btn-navy px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
-                      >
-                        <UserCheck className="w-4 h-4 text-[#C5A45D]" />
-                        <span>2-Step KYC Verification</span>
-                      </button>
-
-                      <button
-                        onClick={() => setActivePage('overview')}
-                        className="btn-secondary px-5 py-3 rounded-xl text-sm flex items-center space-x-2 cursor-pointer"
-                      >
-                        <LayoutDashboard className="w-4 h-4 text-[#147D78]" />
-                        <span>Live Dashboard</span>
-                      </button>
-                    </div>
-
-                    {/* Live On-Chain Summary Strip */}
-                    <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#E2E8F0]">
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Elections</div>
-                        <div className="text-xl font-bold tabular-nums text-[#10243A] mt-0.5">{electionCount}</div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Verified Voters</div>
-                        <div className="text-xl font-bold tabular-nums text-[#10243A] mt-0.5">{verifiedVoterCount}</div>
-                      </div>
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Network</div>
-                        <div className="text-sm font-bold text-[#147D78] mt-1.5">Sepolia (11155111)</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: Bespoke Institutional 3D Visual */}
-                  <div className="lg:col-span-5">
-                    <div className="relative rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-xl bg-[#071728]">
-                      <img
-                        src="/images/hero-civic-governance.jpg"
-                        alt="International Decentralized Voting System — Global Civic Governance"
-                        className="w-full h-auto object-cover aspect-[4/3] block"
-                      />
-                      <div className="p-3.5 bg-[#0A192C]/95 border-t border-white/10 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Selected Session</div>
-                          <div className="text-xs font-bold text-white truncate">
-                            {electionData ? `#${electionData.id} — ${electionData.name}` : 'Sepolia Contract Synchronized'}
-                          </div>
-                        </div>
-                        <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Quick-Access Portal Navigation Cards */}
-              <section className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#10243A]">Platform Portals &amp; Workflows</h2>
-                    <p className="text-xs text-[#718096]">Select any module below to participate, verify identity, inspect results, or administer elections.</p>
-                  </div>
-                  <a
-                    href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#147D78] hover:underline"
-                  >
-                    <span>Inspect Smart Contract on Etherscan</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {[
-                    {
-                      id: 'candidates',
-                      title: 'Voter Poll & Ballot',
-                      desc: 'Review registered candidates, claim your EVT ballot token, and cast your immutable on-chain vote.',
-                      cta: 'Go to Voter Poll',
-                      icon: Users,
-                      primary: true
-                    },
-                    {
-                      id: 'kyc',
-                      title: 'Voter Registration & KYC',
-                      desc: 'Complete Step 1 document upload & OCR scan, and track Step 2 authorized verifier approval.',
-                      cta: 'Open KYC Portal',
-                      icon: UserCheck
-                    },
-                    {
-                      id: 'elections',
-                      title: 'Elections Registry',
-                      desc: 'Browse upcoming, active, and completed election sessions and switch the active ballot view.',
-                      cta: 'Browse Elections',
-                      icon: Vote
-                    },
-                    {
-                      id: 'overview',
-                      title: 'Analytics & Overview',
-                      desc: 'Monitor real-time voter turnout, candidate vote distribution, countdown timers, and chain activity.',
-                      cta: 'Open Dashboard',
-                      icon: LayoutDashboard
-                    },
-                    {
-                      id: 'results',
-                      title: 'Official Election Results',
-                      desc: 'Inspect verified vote tallies, percentage breakdowns, and certified winners after voting closes.',
-                      cta: 'View Results',
-                      icon: BarChart3
-                    },
-                    {
-                      id: 'admin',
-                      title: 'Admin & Governance Console',
-                      desc: 'Create new elections, register candidates, authorize verifiers, and certify final results.',
-                      cta: 'Open Admin Console',
-                      icon: ShieldCheck
-                    }
-                  ].map((portal) => {
-                    const PortalIcon = portal.icon;
-                    return (
-                      <div key={portal.id} className="gov-card p-5 flex flex-col justify-between space-y-4">
-                        <div className="space-y-2.5">
-                          <div className="w-10 h-10 rounded-xl bg-[#147D78]/15 border border-[#147D78]/30 flex items-center justify-center">
-                            <PortalIcon className="w-5 h-5 text-[#147D78]" />
-                          </div>
-                          <h3 className="text-sm font-bold text-[#10243A]">{portal.title}</h3>
-                          <p className="text-xs text-[#718096] leading-relaxed">{portal.desc}</p>
-                        </div>
-                        <button
-                          onClick={() => setActivePage(portal.id)}
-                          className={`w-full py-2.5 px-4 rounded-lg text-xs flex items-center justify-center space-x-1.5 cursor-pointer ${
-                            portal.primary ? 'btn-primary' : 'btn-secondary'
-                          }`}
-                        >
-                          <span>{portal.cta}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-          )}
 
           {/* ==================== 1. OVERVIEW DASHBOARD ==================== */}
           {activePage === 'overview' && (
             <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl font-bold text-[#10213A]">Election Overview &amp; Telemetry</h1>
+                  <p className="text-xs text-[#667085]">Real-time participation, turnout, and Sepolia contract activity.</p>
+                </div>
+                {electionCount > 0 && (
+                  <select
+                    value={selectedElectionId}
+                    onChange={(e) => setSelectedElectionId(Number(e.target.value))}
+                    className="gov-input h-9 py-1 px-3 text-xs font-semibold text-[#10213A] max-w-xs truncate whitespace-nowrap"
+                    aria-label="Select Active Election"
+                  >
+                    {allElections.map((el) => (
+                      <option key={el.id} value={el.id}>
+                        #{el.id} — {el.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
               {/* Role & KYC Status Strip */}
               <div className="gov-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="text-[11px] uppercase tracking-wider font-bold text-[#718096]">
+                  <div className="text-[11px] uppercase tracking-wider font-bold text-[#667085]">
                     Institutional Identity &amp; Role Status
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {!account ? (
-                      <span className="text-sm font-semibold text-[#718096]">Connect your wallet to access voting, 2-Step KYC verification or administration.</span>
+                      <span className="text-sm font-semibold text-[#667085]">Connect your wallet to access voting, 2-Step KYC verification or administration.</span>
                     ) : (
                       <>
                         {isAdmin && <StatusBadge label="Electoral Administrator" tone="navy" />}
@@ -1327,7 +1465,7 @@ export default function App() {
                   )}
                   {account && isRegisteredVoter && kycStatus === 2 && voterEvtBalance === 0 && !userHasVoted && electionData && electionData.starttime === 0 && !electionData.cancelled && (
                     <button onClick={handleClaimEvt} disabled={actionLoading.length > 0} className="btn-navy px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 cursor-pointer">
-                      <HandCoins className="w-4 h-4 text-[#C5A45D]" />
+                      <HandCoins className="w-4 h-4 text-[#D97706]" />
                       <span>Claim 1 EVT Ballot Token</span>
                     </button>
                   )}
@@ -1342,55 +1480,55 @@ export default function App() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div className="gov-card p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Total Elections</span>
-                    <Vote className="w-3.5 h-3.5 text-[#147D78]" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Total Elections</span>
+                    <Vote className="w-3.5 h-3.5 text-[#2563EB]" />
                   </div>
                   <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{electionCount}</span>
-                    <span className="text-[11px] font-semibold text-[#147D78]">On-Chain</span>
+                    <span className="text-2xl font-bold tabular-nums text-[#10213A]">{electionCount}</span>
+                    <span className="text-[11px] font-semibold text-[#2563EB]">On-Chain</span>
                   </div>
                 </div>
                 <div className="gov-card p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Active Elections</span>
-                    <Radio className="w-3.5 h-3.5 text-[#16845B]" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Active Elections</span>
+                    <Radio className="w-3.5 h-3.5 text-[#16A34A]" />
                   </div>
                   <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-2xl font-bold tabular-nums text-[#16845B]">{activeElectionsCount}</span>
-                    <span className="text-[11px] font-semibold text-[#718096]">Live</span>
+                    <span className="text-2xl font-bold tabular-nums text-[#16A34A]">{activeElectionsCount}</span>
+                    <span className="text-[11px] font-semibold text-[#667085]">Live</span>
                   </div>
                 </div>
                 <div className="gov-card p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Verified Voters</span>
-                    <UserCheck className="w-3.5 h-3.5 text-[#C5A45D]" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Verified Voters</span>
+                    <UserCheck className="w-3.5 h-3.5 text-[#D97706]" />
                   </div>
                   <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{verifiedVoterCount}</span>
-                    <span className="text-[11px] font-semibold text-[#C5A45D]">2-Step KYC</span>
+                    <span className="text-2xl font-bold tabular-nums text-[#10213A]">{verifiedVoterCount}</span>
+                    <span className="text-[11px] font-semibold text-[#D97706]">2-Step KYC</span>
                   </div>
                 </div>
                 <div className="gov-card p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Votes Cast</span>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#147D78]" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Votes Cast</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
                   </div>
                   <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{totalVotesInSelected}</span>
-                    <span className="text-[11px] font-semibold text-[#718096]">Selected</span>
+                    <span className="text-2xl font-bold tabular-nums text-[#10213A]">{totalVotesInSelected}</span>
+                    <span className="text-[11px] font-semibold text-[#667085]">Selected</span>
                   </div>
                 </div>
                 <div className="gov-card p-4 flex items-center justify-between">
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Turnout</div>
-                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10243A]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#667085]">Turnout</div>
+                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">
                       {verifiedVoterCount > 0 ? Math.min(100, Math.round((totalVotesInSelected / verifiedVoterCount) * 100)) : 0}%
                     </div>
                   </div>
                   <svg className="w-11 h-11" viewBox="0 0 44 44">
                     <circle className="text-slate-600/25 stroke-current" strokeWidth="4" fill="transparent" r="18" cx="22" cy="22" />
                     <circle
-                      className="progress-ring__circle text-[#147D78] stroke-current"
+                      className="progress-ring__circle text-[#2563EB] stroke-current"
                       strokeWidth="4"
                       strokeLinecap="round"
                       fill="transparent"
@@ -1411,21 +1549,21 @@ export default function App() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="gov-card p-6 space-y-4">
                     <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-                      <h3 className="text-sm font-bold text-[#10243A]">Real-Time Voting Progress</h3>
-                      <span className="text-[11px] text-[#718096]">Candidate Vote Bars</span>
+                      <h3 className="text-sm font-bold text-[#10213A]">Real-Time Voting Progress</h3>
+                      <span className="text-[11px] text-[#667085]">Candidate Vote Bars</span>
                     </div>
                     <div className="h-36 flex items-end justify-around gap-3 pt-4 px-2">
                       {candidatesList.slice(0, 6).map((c, idx) => {
                         const maxV = Math.max(1, ...candidatesList.map((x) => x.votes));
                         const barH = Math.max(12, Math.round((c.votes / maxV) * 100));
-                        const barColors = ['bg-[#147D78]', 'bg-[#38BDF8]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
+                        const barColors = ['bg-[#2563EB]', 'bg-[#38BDF8]', 'bg-[#D97706]', 'bg-[#16A34A]'];
                         return (
                           <div key={c.id} className="flex-1 flex flex-col items-center space-y-1.5">
-                            <span className="text-[11px] font-mono font-bold tabular-nums text-[#10243A]">{c.votes}</span>
-                            <div className="w-full max-w-[40px] bg-[#F4F6F9] rounded-t-md h-24 flex items-end overflow-hidden border border-[#E2E8F0]">
+                            <span className="text-[11px] font-mono font-bold tabular-nums text-[#10213A]">{c.votes}</span>
+                            <div className="w-full max-w-[40px] bg-[#F5F7FB] rounded-t-md h-24 flex items-end overflow-hidden border border-[#E2E8F0]">
                               <div className={`w-full ${barColors[idx % barColors.length]} transition-all duration-500`} style={{ height: `${barH}%` }} />
                             </div>
-                            <span className="text-[10px] font-semibold text-[#718096] truncate max-w-[80px]">{c.name}</span>
+                            <span className="text-[10px] font-semibold text-[#667085] truncate max-w-[80px]">{c.name}</span>
                           </div>
                         );
                       })}
@@ -1434,23 +1572,23 @@ export default function App() {
 
                   <div className="gov-card p-6 space-y-3">
                     <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-                      <h3 className="text-sm font-bold text-[#10243A]">Results Overview</h3>
-                      <span className="text-[11px] text-[#718096]">Share of Votes</span>
+                      <h3 className="text-sm font-bold text-[#10213A]">Results Overview</h3>
+                      <span className="text-[11px] text-[#667085]">Share of Votes</span>
                     </div>
                     <div className="space-y-3 pt-1">
                       {candidatesList.slice(0, 4).map((c, idx) => {
                         const pct = totalVotesInSelected > 0 ? Math.round((c.votes / totalVotesInSelected) * 100) : 0;
-                        const dotColors = ['bg-[#147D78]', 'bg-[#38BDF8]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
+                        const dotColors = ['bg-[#2563EB]', 'bg-[#38BDF8]', 'bg-[#D97706]', 'bg-[#16A34A]'];
                         return (
                           <div key={c.id} className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span className="flex items-center space-x-2 font-semibold text-[#172B3A]">
+                              <span className="flex items-center space-x-2 font-semibold text-[#172033]">
                                 <span className={`w-2.5 h-2.5 rounded-full ${dotColors[idx % dotColors.length]}`} />
                                 <span>{c.name}</span>
                               </span>
-                              <span className="font-mono font-bold tabular-nums text-[#10243A]">{pct}%</span>
+                              <span className="font-mono font-bold tabular-nums text-[#10213A]">{pct}%</span>
                             </div>
-                            <div className="w-full h-2 bg-[#F4F6F9] rounded-full overflow-hidden">
+                            <div className="w-full h-2 bg-[#F5F7FB] rounded-full overflow-hidden">
                               <div className={`h-full ${dotColors[idx % dotColors.length]}`} style={{ width: `${pct}%` }} />
                             </div>
                           </div>
@@ -1466,39 +1604,39 @@ export default function App() {
                 <div className="lg:col-span-2 gov-card p-6 space-y-4">
                   <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <div>
-                      <h2 className="text-base font-bold text-[#10243A]">Selected Election Session</h2>
-                      <p className="text-xs text-[#718096]">Real-time countdown &amp; participation telemetry</p>
+                      <h2 className="text-base font-bold text-[#10213A]">Selected Election Session</h2>
+                      <p className="text-xs text-[#667085]">Real-time countdown &amp; participation telemetry</p>
                     </div>
                     {electionData && <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />}
                   </div>
 
                   {!electionData ? (
                     <div className="py-10 text-center space-y-2">
-                      <Vote className="w-8 h-8 text-[#718096] mx-auto" />
-                      <div className="text-sm font-semibold text-[#10243A]">No Election Selected</div>
-                      <p className="text-xs text-[#718096]">An Administrator can create Election #1 from the Admin Console.</p>
+                      <Vote className="w-8 h-8 text-[#667085] mx-auto" />
+                      <div className="text-sm font-semibold text-[#10213A]">No Election Selected</div>
+                      <p className="text-xs text-[#667085]">An Administrator can create Election #1 from the Admin Console.</p>
                     </div>
                   ) : (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="space-y-1.5">
-                        <div className="text-xl font-extrabold text-[#10243A]">
+                        <div className="text-xl font-extrabold text-[#10213A]">
                           #{electionData.id} — {electionData.name}
                         </div>
-                        <div className="text-xs text-[#718096]">
-                          Candidates: <strong className="text-[#172B3A]">{electionData.activecandidates}</strong> active / {electionData.totalcandidates} total • Total Votes Cast: <strong className="text-[#147D78]">{totalVotesInSelected}</strong>
+                        <div className="text-xs text-[#667085]">
+                          Candidates: <strong className="text-[#172033]">{electionData.activecandidates}</strong> active / {electionData.totalcandidates} total • Total Votes Cast: <strong className="text-[#2563EB]">{totalVotesInSelected}</strong>
                         </div>
                         {electionData.starttime > 0 && (
-                          <div className="text-[11px] font-mono text-[#718096]">
+                          <div className="text-[11px] font-mono text-[#667085]">
                             Start: {new Date(electionData.starttime * 1000).toLocaleString()} | End: {new Date(electionData.endtime * 1000).toLocaleString()}
                           </div>
                         )}
                       </div>
 
-                      <div className="flex items-center space-x-3 bg-[#F4F6F9] px-4 py-3 rounded-xl border border-[#E2E8F0]">
+                      <div className="flex items-center space-x-3 bg-[#F5F7FB] px-4 py-3 rounded-xl border border-[#E2E8F0]">
                         <svg className="w-12 h-12" viewBox="0 0 54 54">
                           <circle className="text-slate-200 stroke-current" strokeWidth="4" fill="transparent" r={ringRadius} cx="27" cy="27" />
                           <circle
-                            className={`progress-ring__circle stroke-current ${isPaused ? 'text-amber-500' : isCancelled ? 'text-[#D64545]' : 'text-[#147D78]'}`}
+                            className={`progress-ring__circle stroke-current ${isPaused ? 'text-amber-500' : isCancelled ? 'text-[#DC2626]' : 'text-[#2563EB]'}`}
                             strokeWidth="4"
                             strokeLinecap="round"
                             fill="transparent"
@@ -1509,8 +1647,8 @@ export default function App() {
                           />
                         </svg>
                         <div>
-                          <div className="text-[10px] uppercase font-bold text-[#718096]">Timer</div>
-                          <div className="text-sm font-mono font-bold text-[#10243A]">
+                          <div className="text-[10px] uppercase font-bold text-[#667085]">Timer</div>
+                          <div className="text-sm font-mono font-bold text-[#10213A]">
                             {isCancelled ? 'Cancelled' : isPaused ? 'Paused' : isRunning ? `${minutesLeft}m ${String(secondsLeft).padStart(2, '0')}s` : isEnded ? 'Ended' : '10m Ready'}
                           </div>
                         </div>
@@ -1522,24 +1660,24 @@ export default function App() {
                 {/* Recent Audit Activity */}
                 <div className="gov-card p-6 space-y-3">
                   <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                    <h2 className="text-base font-bold text-[#10243A]">Recent Chain Activity</h2>
-                    <button onClick={() => setActivePage('audit')} className="text-xs font-semibold text-[#147D78] hover:underline cursor-pointer">
+                    <h2 className="text-base font-bold text-[#10213A]">Recent Chain Activity</h2>
+                    <button onClick={() => setActivePage('audit')} className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer">
                       View All
                     </button>
                   </div>
                   {eventLogs.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-[#718096]">
+                    <div className="py-8 text-center text-xs text-[#667085]">
                       Listening to Sepolia contract events...
                     </div>
                   ) : (
                     <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
                       {eventLogs.slice(0, 5).map((ev) => (
-                        <div key={ev.id} className="p-2.5 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0] text-xs">
+                        <div key={ev.id} className="p-2.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0] text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="font-mono font-bold text-[#147D78] text-[10px]">{ev.name}</span>
-                            <span className="text-[10px] text-[#718096]">{ev.time}</span>
+                            <span className="font-mono font-bold text-[#2563EB] text-[10px]">{ev.name}</span>
+                            <span className="text-[10px] text-[#667085]">{ev.time}</span>
                           </div>
-                          <p className="text-[#172B3A] mt-0.5 leading-snug">{ev.data}</p>
+                          <p className="text-[#172033] mt-0.5 leading-snug">{ev.data}</p>
                         </div>
                       ))}
                     </div>
@@ -1554,8 +1692,8 @@ export default function App() {
             <div className="space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-bold text-[#10243A]">Electoral Sessions Registry</h2>
-                  <p className="text-xs text-[#718096]">All elections deployed on Ethereum Sepolia (`{CONTRACT_ADDRESS.slice(0, 8)}...{CONTRACT_ADDRESS.slice(-6)}`)</p>
+                  <h2 className="text-lg font-bold text-[#10213A]">Electoral Sessions Registry</h2>
+                  <p className="text-xs text-[#667085]">All elections deployed on Ethereum Sepolia (`{CONTRACT_ADDRESS.slice(0, 8)}...{CONTRACT_ADDRESS.slice(-6)}`)</p>
                 </div>
                 {isAdmin && (
                   <button onClick={() => setActivePage('admin')} className="btn-primary px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 cursor-pointer">
@@ -1567,9 +1705,9 @@ export default function App() {
 
               {allElections.length === 0 ? (
                 <div className="gov-card p-12 text-center space-y-3">
-                  <Vote className="w-10 h-10 text-[#718096] mx-auto" />
-                  <h3 className="text-base font-bold text-[#10243A]">No Elections Created Yet</h3>
-                  <p className="text-xs text-[#718096]">Connect as Admin in the Admin Console to initialize Election #1.</p>
+                  <Vote className="w-10 h-10 text-[#667085] mx-auto" />
+                  <h3 className="text-base font-bold text-[#10213A]">No Elections Created Yet</h3>
+                  <p className="text-xs text-[#667085]">Connect as Admin in the Admin Console to initialize Election #1.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1580,24 +1718,24 @@ export default function App() {
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="text-[11px] font-mono font-bold text-[#147D78]">ELECTION #{el.id}</span>
-                              <h3 className="text-lg font-bold text-[#10243A]">{el.name}</h3>
+                              <span className="text-[11px] font-mono font-bold text-[#2563EB]">ELECTION #{el.id}</span>
+                              <h3 className="text-lg font-bold text-[#10213A]">{el.name}</h3>
                             </div>
                             <StatusBadge label={st.label} tone={st.tone} />
                           </div>
-                          <p className="text-xs text-[#718096]">
+                          <p className="text-xs text-[#667085]">
                             Immutable on-chain ballot session enforcing 2-Step KYC verification and single-use EVT token burn.
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] text-xs">
+                        <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] text-xs">
                           <div>
-                            <div className="text-[10px] uppercase font-bold text-[#718096]">Candidates</div>
-                            <div className="font-bold text-[#10243A]">{el.activecandidates} Active / {el.totalcandidates} Total</div>
+                            <div className="text-[10px] uppercase font-bold text-[#667085]">Candidates</div>
+                            <div className="font-bold text-[#10213A]">{el.activecandidates} Active / {el.totalcandidates} Total</div>
                           </div>
                           <div>
-                            <div className="text-[10px] uppercase font-bold text-[#718096]">Schedule</div>
-                            <div className="font-mono text-[11px] text-[#172B3A]">
+                            <div className="text-[10px] uppercase font-bold text-[#667085]">Schedule</div>
+                            <div className="font-mono text-[11px] text-[#172033]">
                               {el.starttime === 0 ? 'Awaiting Start' : new Date(el.endtime * 1000).toLocaleTimeString()}
                             </div>
                           </div>
@@ -1630,39 +1768,39 @@ export default function App() {
             <div className="space-y-6">
               {/* Official Vote Receipt Banner */}
               {voteReceipt && (
-                <div className="gov-card p-6 border-2 border-[#16845B] bg-emerald-50/40 space-y-3 animate-fade-in">
+                <div className="gov-card p-6 border-2 border-[#16A34A] bg-emerald-50/40 space-y-3 animate-fade-in">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-full bg-[#16845B] text-white flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full bg-[#16A34A] text-white flex items-center justify-center">
                         <CheckCircle2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-base font-bold text-[#10243A]">Official On-Chain Ballot Receipt</h3>
-                        <p className="text-xs text-[#16845B] font-semibold">
+                        <h3 className="text-base font-bold text-[#10213A]">Official On-Chain Ballot Receipt</h3>
+                        <p className="text-xs text-[#16A34A] font-semibold">
                           Your EVT token was burned and your ballot was permanently recorded on Ethereum Sepolia.
                         </p>
                       </div>
                     </div>
-                    <button onClick={() => setVoteReceipt(null)} className="text-[#718096] hover:text-[#10243A]">
+                    <button onClick={() => setVoteReceipt(null)} className="text-[#667085] hover:text-[#10213A]">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-white border border-[#E2E8F0] text-xs">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#718096] block">Candidate &amp; Party</span>
-                      <span className="font-bold text-[#10243A]">{voteReceipt.candidateName} ({voteReceipt.candidateParty})</span>
+                      <span className="text-[10px] uppercase font-bold text-[#667085] block">Candidate &amp; Party</span>
+                      <span className="font-bold text-[#10213A]">{voteReceipt.candidateName} ({voteReceipt.candidateParty})</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#718096] block">Confirmed Block</span>
-                      <span className="font-mono font-bold text-[#10243A]">#{voteReceipt.blockNumber}</span>
+                      <span className="text-[10px] uppercase font-bold text-[#667085] block">Confirmed Block</span>
+                      <span className="font-mono font-bold text-[#10213A]">#{voteReceipt.blockNumber}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-[#718096] block">Transaction Explorer</span>
+                      <span className="text-[10px] uppercase font-bold text-[#667085] block">Transaction Explorer</span>
                       <a
                         href={`https://sepolia.etherscan.io/tx/${voteReceipt.txHash}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-mono font-semibold text-[#147D78] hover:underline inline-flex items-center space-x-1"
+                        className="font-mono font-semibold text-[#2563EB] hover:underline inline-flex items-center space-x-1"
                       >
                         <span>{voteReceipt.txHash.slice(0, 14)}...</span>
                         <ExternalLink className="w-3 h-3" />
@@ -1675,10 +1813,10 @@ export default function App() {
               {/* Eligibility & EVT Banner */}
               <div className="gov-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-bold text-[#10243A]">
+                  <h2 className="text-base font-bold text-[#10213A]">
                     {electionData ? `Election #${electionData.id}: ${electionData.name}` : 'Candidates Roster'}
                   </h2>
-                  <p className="text-xs text-[#718096]">
+                  <p className="text-xs text-[#667085]">
                     Rule: 2-Step Verified Voter &rarr; 1 Non-Transferable EVT Token &rarr; 1 Immutable Vote
                   </p>
                 </div>
@@ -1694,9 +1832,9 @@ export default function App() {
               </div>
 
               {(!account || !isRegisteredVoter || kycStatus !== 2) && (
-                <div className="gov-card p-4 border-l-4 border-l-[#C5A45D] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="gov-card p-4 border-l-4 border-l-[#D97706] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center space-x-2">
-                    <Lock className="w-4 h-4 text-[#C5A45D] flex-shrink-0" />
+                    <Lock className="w-4 h-4 text-[#D97706] flex-shrink-0" />
                     <span>
                       {!account
                         ? 'Connect your wallet and complete Two-Step Identity Verification to claim EVT and vote.'
@@ -1712,9 +1850,9 @@ export default function App() {
               {/* Candidate Cards */}
               {candidatesList.length === 0 ? (
                 <div className="gov-card p-12 text-center space-y-2">
-                  <Users className="w-9 h-9 text-[#718096] mx-auto" />
-                  <div className="text-sm font-bold text-[#10243A]">No Candidates Registered Yet</div>
-                  <p className="text-xs text-[#718096]">Administrator can register candidates before starting the election.</p>
+                  <Users className="w-9 h-9 text-[#667085] mx-auto" />
+                  <div className="text-sm font-bold text-[#10213A]">No Candidates Registered Yet</div>
+                  <p className="text-xs text-[#667085]">Administrator can register candidates before starting the election.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1728,23 +1866,23 @@ export default function App() {
                         className={`gov-card p-5 space-y-4 transition-all ${
                           canSelect ? 'cursor-pointer' : ''
                         } ${
-                          isSelected ? 'ring-2 ring-[#147D78] border-[#147D78] bg-teal-50/20' : ''
+                          isSelected ? 'ring-2 ring-[#2563EB] border-[#2563EB] bg-teal-50/20' : ''
                         } ${!cand.active ? 'opacity-60' : ''}`}
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex items-center space-x-3">
                             <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-sm ${
-                              isSelected ? 'bg-[#147D78] text-white' : 'bg-[#10243A] text-white'
+                              isSelected ? 'bg-[#2563EB] text-white' : 'bg-[#10213A] text-white'
                             }`}>
                               {getInitials(cand.name)}
                             </div>
                             <div>
-                              <h3 className="font-bold text-sm text-[#10243A]">{cand.name}</h3>
-                              <p className="text-xs font-semibold text-[#147D78]">{cand.party}</p>
+                              <h3 className="font-bold text-sm text-[#10213A]">{cand.name}</h3>
+                              <p className="text-xs font-semibold text-[#2563EB]">{cand.party}</p>
                             </div>
                           </div>
                           {isSelected ? (
-                            <span className="w-6 h-6 rounded-full bg-[#147D78] text-white flex items-center justify-center">
+                            <span className="w-6 h-6 rounded-full bg-[#2563EB] text-white flex items-center justify-center">
                               <Check className="w-3.5 h-3.5" />
                             </span>
                           ) : (
@@ -1752,20 +1890,20 @@ export default function App() {
                           )}
                         </div>
 
-                        <div className="p-3 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0] text-xs space-y-1">
+                        <div className="p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0] text-xs space-y-1">
                           <div className="flex justify-between">
-                            <span className="text-[#718096]">Age</span>
-                            <span className="font-semibold text-[#172B3A]">{cand.age} yrs</span>
+                            <span className="text-[#667085]">Age</span>
+                            <span className="font-semibold text-[#172033]">{cand.age} yrs</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-[#718096]">Wallet</span>
-                            <span className="font-mono text-[11px] text-[#172B3A]">
+                            <span className="text-[#667085]">Wallet</span>
+                            <span className="font-mono text-[11px] text-[#172033]">
                               {cand.candidateAddress ? `${cand.candidateAddress.slice(0, 6)}...${cand.candidateAddress.slice(-4)}` : 'N/A'}
                             </span>
                           </div>
                           <div className="flex justify-between pt-1 border-t border-[#E2E8F0]">
-                            <span className="text-[#718096]">On-Chain Votes</span>
-                            <span className="font-bold text-[#10243A]">{cand.votes}</span>
+                            <span className="text-[#667085]">On-Chain Votes</span>
+                            <span className="font-bold text-[#10213A]">{cand.votes}</span>
                           </div>
                         </div>
 
@@ -1788,35 +1926,35 @@ export default function App() {
 
               {/* REVIEW VOTE CONFIRMATION MODAL */}
               {reviewVoteOpen && selectedCandidate && (
-                <div className="fixed inset-0 z-50 bg-[#10243A]/60 flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-50 bg-[#10213A]/60 flex items-center justify-center p-4">
                   <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl border border-[#E2E8F0] animate-fade-in">
                     <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                      <h3 className="text-base font-bold text-[#10243A]">Review &amp; Confirm Official Ballot</h3>
-                      <button onClick={() => setReviewVoteOpen(false)} className="text-[#718096] hover:text-[#10243A]">
+                      <h3 className="text-base font-bold text-[#10213A]">Review &amp; Confirm Official Ballot</h3>
+                      <button onClick={() => setReviewVoteOpen(false)} className="text-[#667085] hover:text-[#10213A]">
                         <X className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] space-y-2 text-xs">
+                    <div className="p-4 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#718096]">Election Session</span>
-                        <span className="font-bold text-[#10243A]">#{electionData?.id} — {electionData?.name}</span>
+                        <span className="text-[#667085]">Election Session</span>
+                        <span className="font-bold text-[#10213A]">#{electionData?.id} — {electionData?.name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#718096]">Selected Candidate</span>
-                        <span className="font-bold text-[#147D78]">{selectedCandidate.name}</span>
+                        <span className="text-[#667085]">Selected Candidate</span>
+                        <span className="font-bold text-[#2563EB]">{selectedCandidate.name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#718096]">Affiliation / Party</span>
-                        <span className="font-semibold text-[#172B3A]">{selectedCandidate.party}</span>
+                        <span className="text-[#667085]">Affiliation / Party</span>
+                        <span className="font-semibold text-[#172033]">{selectedCandidate.party}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#718096]">Token Burn</span>
-                        <span className="font-semibold text-[#D64545]">1 EVT (Irreversible)</span>
+                        <span className="text-[#667085]">Token Burn</span>
+                        <span className="font-semibold text-[#DC2626]">1 EVT (Irreversible)</span>
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-[#718096]">
+                    <p className="text-[11px] text-[#667085]">
                       Once signed in MetaMask, your vote is permanently recorded on Ethereum Sepolia and cannot be changed.
                     </p>
 
@@ -1860,38 +1998,38 @@ export default function App() {
             <div className="space-y-6">
               <div className="gov-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-[#10243A]">
+                  <h2 className="text-lg font-bold text-[#10213A]">
                     {electionData ? `Results: ${electionData.name} (#${electionData.id})` : 'Election Results'}
                   </h2>
-                  <p className="text-xs text-[#718096]">Verifiable on-chain vote distribution and official certification</p>
+                  <p className="text-xs text-[#667085]">Verifiable on-chain vote distribution and official certification</p>
                 </div>
                 {electionData && <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />}
               </div>
 
               {/* Winner Announcement (ONLY when certified on-chain) */}
               {electionData?.resultdeclared ? (
-                <div className="gov-card p-6 border-2 border-[#C5A45D] bg-amber-50/30 space-y-3">
+                <div className="gov-card p-6 border-2 border-[#D97706] bg-amber-50/30 space-y-3">
                   <div className="flex items-center space-x-2.5">
-                    <Award className="w-6 h-6 text-[#C5A45D]" />
-                    <h3 className="text-base font-bold text-[#10243A]">Official Certified Winner(s)</h3>
+                    <Award className="w-6 h-6 text-[#D97706]" />
+                    <h3 className="text-base font-bold text-[#10213A]">Official Certified Winner(s)</h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {winnersList.map((w) => (
-                      <div key={w.candidateId} className="p-4 rounded-xl bg-white border border-[#C5A45D]/50 flex items-center justify-between">
+                      <div key={w.candidateId} className="p-4 rounded-xl bg-white border border-[#D97706]/50 flex items-center justify-between">
                         <div>
-                          <div className="font-bold text-sm text-[#10243A]">{w.name}</div>
-                          <div className="text-xs text-[#147D78] font-semibold">{w.party}</div>
+                          <div className="font-bold text-sm text-[#10213A]">{w.name}</div>
+                          <div className="text-xs text-[#2563EB] font-semibold">{w.party}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-lg font-extrabold text-[#10243A]">{w.votes}</div>
-                          <div className="text-[10px] uppercase font-bold text-[#718096]">Votes</div>
+                          <div className="text-lg font-extrabold text-[#10213A]">{w.votes}</div>
+                          <div className="text-[10px] uppercase font-bold text-[#667085]">Votes</div>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="gov-card p-4 text-xs text-[#718096] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="gov-card p-4 text-xs text-[#667085] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <span>
                     {electionData && isEnded && !electionData.paused && !electionData.cancelled
                       ? 'Voting window has ended. Official winner certification is now ready.'
@@ -1907,9 +2045,9 @@ export default function App() {
 
               {/* Candidate-wise Horizontal Bar Chart */}
               <div className="gov-card p-6 space-y-4">
-                <h3 className="text-sm font-bold text-[#10243A] uppercase tracking-wider">Candidate Vote Distribution</h3>
+                <h3 className="text-sm font-bold text-[#10213A] uppercase tracking-wider">Candidate Vote Distribution</h3>
                 {candidatesList.length === 0 ? (
-                  <p className="text-xs text-[#718096]">No candidate tally data available for this election.</p>
+                  <p className="text-xs text-[#667085]">No candidate tally data available for this election.</p>
                 ) : (
                   <div className="space-y-4">
                     {candidatesList.map((c) => {
@@ -1917,13 +2055,13 @@ export default function App() {
                       return (
                         <div key={c.id} className="space-y-1.5">
                           <div className="flex justify-between text-xs">
-                            <span className="font-bold text-[#10243A]">
-                              {c.name} <span className="font-normal text-[#718096]">({c.party})</span>
+                            <span className="font-bold text-[#10213A]">
+                              {c.name} <span className="font-normal text-[#667085]">({c.party})</span>
                             </span>
-                            <span className="font-mono font-bold text-[#147D78]">{c.votes} votes ({pct}%)</span>
+                            <span className="font-mono font-bold text-[#2563EB]">{c.votes} votes ({pct}%)</span>
                           </div>
-                          <div className="w-full h-3 bg-[#F4F6F9] rounded-full overflow-hidden border border-[#E2E8F0]">
-                            <div className="h-full bg-[#147D78] transition-all duration-500" style={{ width: `${pct}%` }} />
+                          <div className="w-full h-3 bg-[#F5F7FB] rounded-full overflow-hidden border border-[#E2E8F0]">
+                            <div className="h-full bg-[#2563EB] transition-all duration-500" style={{ width: `${pct}%` }} />
                           </div>
                         </div>
                       );
@@ -1939,30 +2077,30 @@ export default function App() {
             <div className="gov-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                 <div>
-                  <h2 className="text-base font-bold text-[#10243A]">Blockchain Audit &amp; Event History</h2>
-                  <p className="text-xs text-[#718096]">Live deduplicated Sepolia contract events</p>
+                  <h2 className="text-base font-bold text-[#10213A]">Blockchain Audit &amp; Event History</h2>
+                  <p className="text-xs text-[#667085]">Live deduplicated Sepolia contract events</p>
                 </div>
-                <span className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#16845B]">
+                <span className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#16A34A]">
                   <Radio className="w-3.5 h-3.5" />
                   <span>Listening</span>
                 </span>
               </div>
               {eventLogs.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#718096]">
+                <div className="py-12 text-center text-xs text-[#667085]">
                   No new events captured in this browser session yet.
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {eventLogs.map((ev) => (
-                    <div key={ev.id} className="p-3.5 rounded-xl bg-[#F4F6F9] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div key={ev.id} className="p-3.5 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div>
-                        <span className="font-mono font-bold text-[#147D78] mr-2">{ev.name}</span>
-                        <span className="text-[#172B3A]">{ev.data}</span>
+                        <span className="font-mono font-bold text-[#2563EB] mr-2">{ev.name}</span>
+                        <span className="text-[#172033]">{ev.data}</span>
                       </div>
-                      <div className="flex items-center space-x-3 text-[11px] text-[#718096]">
+                      <div className="flex items-center space-x-3 text-[11px] text-[#667085]">
                         <span>{ev.time}</span>
                         {ev.txHash && (
-                          <a href={`https://sepolia.etherscan.io/tx/${ev.txHash}`} target="_blank" rel="noreferrer" className="text-[#147D78] hover:underline inline-flex items-center space-x-1">
+                          <a href={`https://sepolia.etherscan.io/tx/${ev.txHash}`} target="_blank" rel="noreferrer" className="text-[#2563EB] hover:underline inline-flex items-center space-x-1">
                             <span>Tx</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
@@ -1981,7 +2119,7 @@ export default function App() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* 1. Election Lifecycle */}
                 <div className="gov-card p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#10243A] border-b border-[#E2E8F0] pb-2">1. Election Lifecycle Controls</h3>
+                  <h3 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-2">1. Election Lifecycle Controls</h3>
 
                   <div className="flex space-x-2">
                     <input
@@ -2034,7 +2172,7 @@ export default function App() {
                       disabled={!electionData || !isEnded || electionData.paused || electionData.cancelled || electionData.resultdeclared || actionLoading.length > 0}
                       className="btn-navy py-2 px-3 rounded-lg text-xs flex items-center justify-center space-x-1 cursor-pointer"
                     >
-                      <Award className="w-3.5 h-3.5 text-[#C5A45D]" />
+                      <Award className="w-3.5 h-3.5 text-[#D97706]" />
                       <span>Winner</span>
                     </button>
                   </div>
@@ -2055,7 +2193,7 @@ export default function App() {
                       disabled={!isAdmin || !electionData || electionData.starttime === 0 || electionData.cancelled || electionData.resultdeclared || actionLoading.length > 0}
                       className="flex-1 btn-secondary py-2 rounded-lg text-xs flex items-center justify-center space-x-1.5 cursor-pointer"
                     >
-                      <Clock className="w-3.5 h-3.5 text-[#147D78]" />
+                      <Clock className="w-3.5 h-3.5 text-[#2563EB]" />
                       <span>Extend Duration (Minutes)</span>
                     </button>
                   </div>
@@ -2063,7 +2201,7 @@ export default function App() {
 
                 {/* 2. Candidate Management */}
                 <div className="gov-card p-6 space-y-3">
-                  <h3 className="text-base font-bold text-[#10243A] border-b border-[#E2E8F0] pb-2">2. Candidate Management</h3>
+                  <h3 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-2">2. Candidate Management</h3>
                   <div className="grid grid-cols-2 gap-2">
                     <input type="text" placeholder="Candidate Full Name" value={newCandidateName} onChange={(e) => setNewCandidateName(e.target.value)} className="gov-input text-xs" />
                     <input type="text" placeholder="Political Party / Group" value={newCandidateParty} onChange={(e) => setNewCandidateParty(e.target.value)} className="gov-input text-xs" />
@@ -2093,7 +2231,7 @@ export default function App() {
 
                 {/* 3. Verifier Management */}
                 <div className="gov-card p-6 space-y-3">
-                  <h3 className="text-base font-bold text-[#10243A] border-b border-[#E2E8F0] pb-2">3. Verifier Authorization</h3>
+                  <h3 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-2">3. Verifier Authorization</h3>
                   <div className="flex space-x-2">
                     <input type="text" placeholder="Authorize Verifier 0x..." value={newVerifierAddr} onChange={(e) => setNewVerifierAddr(e.target.value)} className="flex-1 gov-input font-mono text-xs" />
                     <button onClick={handleAddVerifier} disabled={!isAdmin || actionLoading.length > 0} className="btn-primary px-4 py-2 rounded-lg text-xs cursor-pointer">
@@ -2102,7 +2240,7 @@ export default function App() {
                   </div>
                   <div className="flex space-x-2">
                     <input type="text" placeholder="Revoke Verifier 0x..." value={removeVerifierAddr} onChange={(e) => setRemoveVerifierAddr(e.target.value)} className="flex-1 gov-input font-mono text-xs" />
-                    <button onClick={handleRemoveVerifier} disabled={!isAdmin || actionLoading.length > 0} className="btn-secondary px-4 py-2 rounded-lg text-xs text-[#D64545] cursor-pointer">
+                    <button onClick={handleRemoveVerifier} disabled={!isAdmin || actionLoading.length > 0} className="btn-secondary px-4 py-2 rounded-lg text-xs text-[#DC2626] cursor-pointer">
                       Revoke
                     </button>
                   </div>
@@ -2110,8 +2248,8 @@ export default function App() {
 
                 {/* 4. Manual EVT Issuance */}
                 <div className="gov-card p-6 space-y-3">
-                  <h3 className="text-base font-bold text-[#10243A] border-b border-[#E2E8F0] pb-2">4. Issue EVT Voting Token</h3>
-                  <p className="text-xs text-[#718096]">Issue 1 EVT token to a 2-Step Verified voter before voting begins.</p>
+                  <h3 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-2">4. Issue EVT Voting Token</h3>
+                  <p className="text-xs text-[#667085]">Issue 1 EVT token to a 2-Step Verified voter before voting begins.</p>
                   <div className="flex space-x-2">
                     <input type="text" placeholder="Verified Voter Address 0x..." value={issueEvtVoterAddr} onChange={(e) => setIssueEvtVoterAddr(e.target.value)} className="flex-1 gov-input font-mono text-xs" />
                     <button
@@ -2129,31 +2267,125 @@ export default function App() {
 
           {/* ==================== 8. SETTINGS & SYSTEM INFO ==================== */}
           {activePage === 'settings' && (
-            <div className="gov-card p-6 space-y-4 max-w-3xl">
-              <h2 className="text-base font-bold text-[#10243A] border-b border-[#E2E8F0] pb-3">System &amp; Blockchain Configuration</h2>
-              <div className="space-y-3 text-xs">
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0]">
-                  <span className="font-bold text-[#718096]">Smart Contract (V5)</span>
-                  <span className="font-mono font-semibold text-[#10243A] break-all">{CONTRACT_ADDRESS}</span>
+            <div className="space-y-6 max-w-3xl">
+              <div className="gov-card p-6 space-y-4">
+                <h2 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-3">Appearance &amp; Application Preferences</h2>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                  <div>
+                    <div className="text-xs font-bold text-[#10213A]">Interface Theme</div>
+                    <div className="text-[11px] text-[#667085]">Institutional Light theme is default; switch to Dark theme anytime.</div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => setDarkTheme(false)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${!darkTheme ? 'btn-primary' : 'btn-secondary'}`}
+                    >
+                      Light
+                    </button>
+                    <button
+                      onClick={() => setDarkTheme(true)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${darkTheme ? 'btn-primary' : 'btn-secondary'}`}
+                    >
+                      Dark
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0]">
-                  <span className="font-bold text-[#718096]">Target Network</span>
-                  <span className="font-semibold text-[#10243A]">Ethereum Sepolia Testnet (Chain ID: {SEPOLIA_CHAIN_ID})</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0]">
-                  <span className="font-bold text-[#718096]">Public RPC Endpoint</span>
-                  <span className="font-mono text-[#172B3A] break-all">{SEPOLIA_RPC_URL}</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F4F6F9] border border-[#E2E8F0]">
-                  <span className="font-bold text-[#718096]">Electoral Administrator</span>
-                  <span className="font-mono text-[#172B3A] break-all">{adminAddress || 'Loading from Sepolia...'}</span>
+              </div>
+
+              <div className="gov-card p-6 space-y-4">
+                <h2 className="text-base font-bold text-[#10213A] border-b border-[#E2E8F0] pb-3">System &amp; Blockchain Configuration</h2>
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                    <span className="font-bold text-[#667085]">Connected Wallet</span>
+                    <span className="font-mono font-semibold text-[#10213A] break-all">{account || 'Not connected'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                    <span className="font-bold text-[#667085]">Smart Contract (V5)</span>
+                    <span className="font-mono font-semibold text-[#10213A] break-all">{CONTRACT_ADDRESS}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                    <span className="font-bold text-[#667085]">Target Network</span>
+                    <span className="font-semibold text-[#10213A]">Ethereum Sepolia Testnet (Chain ID: {SEPOLIA_CHAIN_ID})</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                    <span className="font-bold text-[#667085]">Public RPC Endpoint</span>
+                    <span className="font-mono text-[#172033] break-all">{SEPOLIA_RPC_URL}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
+                    <span className="font-bold text-[#667085]">Electoral Administrator</span>
+                    <span className="font-mono text-[#172033] break-all">{adminAddress || 'Loading from Sepolia...'}</span>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
         </main>
-      </div>
+
+        {/* SECTION 8: COMPACT INSTITUTIONAL FOOTER */}
+        <footer className="border-t border-[#E2E8F0] bg-[#10213A] text-slate-300 mt-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2 text-white font-bold text-sm">
+                <Globe className="w-4 h-4 text-[#2563EB]" />
+                <span>International Voting System</span>
+              </div>
+              <p className="text-slate-400 leading-relaxed">
+                Verifiable digital governance platform for universities, international committees, and institutions on Ethereum Sepolia.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-bold text-white uppercase tracking-wider text-[11px]">Platform Modules</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {['home', 'overview', 'elections', 'candidates', 'kyc', 'results', 'audit', 'settings'].map((pageId) => {
+                  const navObj = NAV_ITEMS.find((n) => n.id === pageId);
+                  return (
+                    <button
+                      key={pageId}
+                      onClick={() => { setActivePage(pageId); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className="text-left text-slate-400 hover:text-white transition cursor-pointer"
+                    >
+                      {navObj?.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-bold text-white uppercase tracking-wider text-[11px]">Network &amp; Contract</div>
+              <div className="text-slate-400">Ethereum Sepolia Testnet (Chain ID: {SEPOLIA_CHAIN_ID})</div>
+              <div className="font-mono text-[11px] text-slate-300 break-all">{CONTRACT_ADDRESS}</div>
+              <a
+                href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center space-x-1 text-blue-400 hover:underline font-semibold"
+              >
+                <span>Verify on Sepolia Etherscan</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-bold text-white uppercase tracking-wider text-[11px]">Documentation &amp; Support</div>
+              <button
+                onClick={() => {
+                  setActivePage('home');
+                  setTimeout(() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }), 100);
+                }}
+                className="block text-slate-400 hover:text-white cursor-pointer"
+              >
+                Voter Participation Guide
+              </button>
+              <div className="text-slate-400">Support: governance@internationalvoting.edu.example</div>
+              <div className="text-[11px] text-slate-500 pt-1">
+                &copy; {new Date().getFullYear()} International Voting System
+              </div>
+            </div>
+          </div>
+        </footer>
     </div>
   );
 }
