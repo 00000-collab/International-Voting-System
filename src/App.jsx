@@ -44,7 +44,8 @@ import {
   Shield,
   Eye,
   FileText,
-  Layers
+  Layers,
+  ChartNoAxesCombined
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -856,11 +857,29 @@ export default function App() {
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage) || NAV_ITEMS[0];
   const currentStatusInfo = getElectionStatusInfo(electionData, nowTimestamp);
 
+  const scrollToHomeSection = (sectionId) => {
+    setActivePage('home');
+    setMobileNavOpen(false);
+    setTimeout(() => {
+      if (!sectionId) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
+  };
+
+  const navigateToModule = (moduleId) => {
+    setActivePage(moduleId);
+    setMobileNavOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-200 ${darkTheme ? 'civic-dark' : 'civic-light-bg'}`}>
       {/* MOBILE / TABLET NAVIGATION DRAWER */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden flex">
+        <div className="fixed inset-0 z-50 md:hidden flex">
           <div className="fixed inset-0 bg-[#10213A]/60 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
           <div className="relative z-10 w-72 max-w-[85vw] bg-[#10213A] text-white h-full flex flex-col justify-between shadow-2xl">
             <div>
@@ -869,37 +888,33 @@ export default function App() {
                   <div className="w-8 h-8 rounded-lg bg-[#2563EB] flex items-center justify-center">
                     <Globe className="w-4 h-4 text-white" />
                   </div>
-                  <div>
-                    <div className="text-xs font-bold text-white leading-tight">International Voting</div>
-                    <div className="text-[10px] text-slate-300">Sepolia Governance</div>
-                  </div>
+                  <div className="text-xs font-bold text-white leading-tight">International Voting System</div>
                 </div>
                 <button onClick={() => setMobileNavOpen(false)} className="text-slate-300 hover:text-white p-1" aria-label="Close navigation">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <nav className="p-3 space-y-1">
-                {NAV_ITEMS.filter((item) => item.id !== 'admin' || isAdmin).map((item) => {
-                  const Icon = item.icon;
-                  const active = activePage === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => { setActivePage(item.id); setMobileNavOpen(false); }}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                        active ? 'bg-[#2563EB] text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span className="flex items-center space-x-2.5">
-                        <Icon className="w-4 h-4" />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.id === 'kyc' && kycStatus === 1 && (
-                        <span className="w-2 h-2 rounded-full bg-[#D97706]" title="Pending Review" />
-                      )}
-                    </button>
-                  );
-                })}
+                <button
+                  onClick={() => scrollToHomeSection(null)}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    activePage === 'home' ? 'bg-[#2563EB] text-white' : 'text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  Home
+                </button>
+                <button
+                  onClick={() => scrollToHomeSection('platform-modules')}
+                  className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer"
+                >
+                  Platform Modules
+                </button>
+                <button
+                  onClick={() => scrollToHomeSection('about-platform')}
+                  className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer"
+                >
+                  About
+                </button>
               </nav>
             </div>
             <div className="p-4 border-t border-white/10 text-[11px] text-slate-300 space-y-1.5">
@@ -913,54 +928,55 @@ export default function App() {
         </div>
       )}
 
-      {/* SECTION 1: INSTITUTIONAL TOP NAVIGATION BAR */}
+      {/* CLEAN INSTITUTIONAL TOP HEADER */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left: Brand & Mobile Menu Trigger */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Left: Brand Logo + Name */}
           <div className="flex items-center space-x-2.5 flex-shrink-0">
             <button
               onClick={() => setMobileNavOpen(true)}
-              className="xl:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172033]"
+              className="md:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172033]"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
-              onClick={() => setActivePage('home')}
+              onClick={() => scrollToHomeSection(null)}
               className="flex items-center space-x-2.5 text-left cursor-pointer group flex-shrink-0"
             >
               <div className="w-9 h-9 rounded-lg bg-[#10213A] flex items-center justify-center flex-shrink-0 shadow-sm group-hover:bg-[#18365B] transition">
                 <Globe className="w-4.5 h-4.5 text-white" />
               </div>
-              <div className="whitespace-nowrap">
-                <div className="brand-title text-sm font-bold text-[#10213A] tracking-tight leading-tight">
-                  International Voting
-                </div>
-                <div className="text-[10px] font-medium text-[#667085] leading-tight hidden sm:block">
-                  Sepolia Governance
-                </div>
-              </div>
+              <span className="brand-title text-sm sm:text-base font-bold text-[#10213A] tracking-tight whitespace-nowrap">
+                International Voting System
+              </span>
             </button>
           </div>
 
-          {/* Center: Institutional Horizontal Navigation (Desktop xl+) */}
-          <nav className="hidden xl:flex items-center space-x-0.5">
-            {NAV_ITEMS.filter((item) => item.id !== 'admin' || isAdmin).map((item) => {
-              const active = activePage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActivePage(item.id)}
-                  className={`px-2 py-1.5 rounded-lg text-[11px] 2xl:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'header-nav-btn-active bg-[#2563EB] text-white shadow-xs'
-                      : 'header-nav-btn text-[#667085] hover:text-[#10213A] hover:bg-slate-100'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+          {/* Center: Minimal 3-Link Navigation */}
+          <nav className="hidden md:flex items-center space-x-1">
+            <button
+              onClick={() => scrollToHomeSection(null)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                activePage === 'home'
+                  ? 'header-nav-btn-active bg-[#2563EB] text-white'
+                  : 'header-nav-btn text-[#667085] hover:text-[#10213A] hover:bg-slate-100'
+              }`}
+            >
+              Home
+            </button>
+            <button
+              onClick={() => scrollToHomeSection('platform-modules')}
+              className="header-nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-[#667085] hover:text-[#10213A] hover:bg-slate-100 transition cursor-pointer"
+            >
+              Platform Modules
+            </button>
+            <button
+              onClick={() => scrollToHomeSection('about-platform')}
+              className="header-nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold text-[#667085] hover:text-[#10213A] hover:bg-slate-100 transition cursor-pointer"
+            >
+              About
+            </button>
           </nav>
 
           {/* Right: Network Indicator, Refresh, Theme, Wallet */}
@@ -1106,301 +1122,242 @@ export default function App() {
 
       {/* MAIN VIEWPORT */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-8 animate-fade-in">
+        {/* Module Return Bar when viewing an inner page */}
+        {activePage !== 'home' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[#E2E8F0]">
+            <button
+              onClick={() => scrollToHomeSection('platform-modules')}
+              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+            >
+              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
+              <span>Back to Platform Modules</span>
+            </button>
+            <div className="text-xs font-semibold text-[#667085]">
+              Module: <span className="text-[#10213A] font-bold">{currentNav.label}</span>
+            </div>
+          </div>
+        )}
 
-        {/* ==================== 0. INSTITUTIONAL HOME PAGE (8 SECTIONS) ==================== */}
+        {/* ==================== 0. INSTITUTIONAL LANDING HOMEPAGE ==================== */}
         {activePage === 'home' && (
-          <div className="space-y-12">
-            {/* SECTION 2: PROFESSIONAL SPLIT-LAYOUT HERO */}
+          <div className="space-y-14">
+            {/* HERO SECTION */}
             <section className="gov-card p-6 sm:p-10 lg:p-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                <div className="lg:col-span-7 space-y-6">
+                {/* Left Column */}
+                <div className="lg:col-span-6 space-y-6">
                   <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-[#2563EB]/10 border border-[#2563EB]/25 text-[11px] font-bold tracking-wider uppercase text-[#2563EB]">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>SECURE BLOCKCHAIN GOVERNANCE</span>
+                    <span>INTERNATIONAL DIGITAL GOVERNANCE</span>
                   </div>
 
-                  <div className="space-y-3">
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12] text-[#10213A]">
-                      Democracy, Secured by Blockchain.
+                  <div className="space-y-3.5">
+                    <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.12] text-[#10213A]">
+                      Your Voice. Your Vote. Your Future.
                     </h1>
                     <p className="text-sm sm:text-base text-[#667085] leading-relaxed max-w-xl">
-                      A transparent and verifiable digital voting infrastructure designed for modern institutions, universities, and global organizations.
+                      Experience a transparent and secure digital voting platform designed for modern institutions, universities, and international organizations. Participate in verified elections through blockchain-powered governance.
                     </p>
                   </div>
 
                   <div className="flex flex-wrap gap-3 pt-1">
                     <button
-                      onClick={() => setActivePage('elections')}
+                      onClick={() => scrollToHomeSection('platform-modules')}
                       className="btn-primary px-6 py-3 rounded-lg text-sm flex items-center space-x-2 cursor-pointer"
                     >
-                      <span>Explore Elections</span>
+                      <span>Explore Platform</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => {
-                        const el = document.getElementById('how-it-works');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
+                      onClick={() => scrollToHomeSection('about-platform')}
                       className="btn-secondary px-6 py-3 rounded-lg text-sm cursor-pointer"
                     >
-                      How It Works
+                      Learn About the System
                     </button>
                   </div>
 
-                  {/* Trust Information Strip */}
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-4 border-t border-[#E2E8F0] text-xs font-medium text-[#667085]">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-[#E2E8F0] text-xs font-medium text-[#667085]">
                     <span className="inline-flex items-center space-x-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-                      <span>Ethereum Sepolia Testnet</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <span>Blockchain-Based Voting</span>
                     </span>
                     <span className="inline-flex items-center space-x-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
-                      <span>Blockchain Verified Transactions</span>
+                      <span>Two-Step Voter Verification</span>
                     </span>
                     <span className="inline-flex items-center space-x-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#10213A]" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB]" />
                       <span>Transparent Election Records</span>
                     </span>
                   </div>
                 </div>
 
-                {/* Right: Custom Institutional Hero Illustration */}
-                <div className="lg:col-span-5">
-                  <div className="rounded-xl overflow-hidden border border-[#E2E8F0] shadow-md bg-[#F5F7FB]">
+                {/* Right Column: Custom 3D Global Democracy Illustration */}
+                <div className="lg:col-span-6">
+                  <div className="rounded-xl overflow-hidden border border-[#E2E8F0] shadow-lg bg-[#10213A]">
                     <img
-                      src="/images/hero-democracy.jpg"
-                      alt="Global Digital Democracy — Connected Network Nodes and Verified Ballot"
-                      className="w-full h-auto object-cover aspect-[4/3] block"
+                      src="/images/hero-global-governance.jpg"
+                      alt="International Digital Governance — 3D Global Democracy Network and Verified Ballot"
+                      className="w-full h-auto object-cover aspect-[16/9] block"
                     />
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* SECTION 3: LIVE PLATFORM STATISTICS */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[#667085]">Live Platform Statistics</h2>
-                <span className="text-xs text-[#667085]">Synced with Sepolia Contract</span>
-              </div>
-              {initialLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {[1, 2, 3, 4].map((n) => (
-                    <div key={n} className="gov-card p-5 animate-pulse space-y-2">
-                      <div className="h-3 w-24 bg-slate-200 rounded" />
-                      <div className="h-7 w-16 bg-slate-200 rounded" />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="gov-card p-5">
-                    <div className="text-xs font-semibold text-[#667085]">Total Elections</div>
-                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{electionCount}</div>
-                  </div>
-                  <div className="gov-card p-5">
-                    <div className="text-xs font-semibold text-[#667085]">Registered Voters</div>
-                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{verifiedVoterCount}</div>
-                  </div>
-                  <div className="gov-card p-5">
-                    <div className="text-xs font-semibold text-[#667085]">Total Candidates</div>
-                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10213A]">{totalCandidatesAll}</div>
-                  </div>
-                  <div className="gov-card p-5">
-                    <div className="text-xs font-semibold text-[#667085]">Blockchain Network</div>
-                    <div className="mt-2 text-base font-bold text-[#2563EB] flex items-center space-x-2">
-                      <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
-                      <span>Sepolia ({SEPOLIA_CHAIN_ID})</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* SECTION 4: CURRENT ELECTION SPOTLIGHT */}
-            <section className="gov-card p-6 sm:p-8 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Current Election</div>
-                  <h2 className="text-xl font-bold text-[#10213A] mt-0.5">
-                    {electionData ? `#${electionData.id} — ${electionData.name}` : 'No Election Session Active'}
-                  </h2>
-                </div>
-                {electionData && <StatusBadge label={currentStatusInfo.label} tone={currentStatusInfo.tone} />}
+            {/* PLATFORM MODULES – 8 CLICKABLE CARDS */}
+            <section id="platform-modules" className="space-y-6">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#10213A]">
+                  Explore the Voting Platform
+                </h2>
+                <p className="text-sm text-[#667085]">
+                  Access the tools and services available within the International Voting System.
+                </p>
               </div>
 
-              {!electionData ? (
-                <div className="py-6 text-center space-y-2">
-                  <p className="text-sm text-[#667085]">No election records are currently loaded from the smart contract.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1 text-xs">
-                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
-                      <div className="text-[11px] font-semibold text-[#667085]">Schedule</div>
-                      <div className="mt-1 font-medium text-[#172033]">
-                        {electionData.starttime > 0
-                          ? `${new Date(electionData.starttime * 1000).toLocaleDateString()} — ${new Date(electionData.endtime * 1000).toLocaleDateString()}`
-                          : 'Scheduled by Administrator'}
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
-                      <div className="text-[11px] font-semibold text-[#667085]">Registered Candidates</div>
-                      <div className="mt-1 text-base font-bold tabular-nums text-[#10213A]">
-                        {electionData.activecandidates} Active / {electionData.totalcandidates} Total
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0]">
-                      <div className="text-[11px] font-semibold text-[#667085]">Voter Participation</div>
-                      <div className="mt-1 text-base font-bold tabular-nums text-[#2563EB]">
-                        {totalVotesInSelected} Vote{totalVotesInSelected === 1 ? '' : 's'} Cast
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setActivePage('candidates')}
-                    className="btn-navy px-5 py-3 rounded-lg text-xs flex items-center justify-center space-x-2 cursor-pointer flex-shrink-0"
-                  >
-                    <span>View Election Details</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-            </section>
-
-            {/* SECTION 5: PLATFORM CAPABILITIES */}
-            <section className="space-y-4">
-              <div>
-                <h2 className="text-xl font-bold text-[#10213A]">Platform Capabilities</h2>
-                <p className="text-xs text-[#667085] mt-1">Core institutional infrastructure powering verified digital elections.</p>
-              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {[
                   {
-                    title: 'Secure Digital Voting',
-                    desc: 'Transparent and immutable on-chain ballot casting.',
+                    id: 'overview',
+                    title: 'Overview',
+                    desc: 'Explore the voting platform overview and election information.',
+                    cta: 'Open Overview',
+                    icon: LayoutDashboard
+                  },
+                  {
+                    id: 'elections',
+                    title: 'Elections',
+                    desc: 'Browse election sessions, their status, and election details.',
+                    cta: 'Explore Elections',
                     icon: Vote
                   },
                   {
-                    title: 'Two-Step Identity Verification',
-                    desc: 'Document verification and authorized verifier approval.',
+                    id: 'candidates',
+                    title: 'Candidates & Voting',
+                    desc: 'Review candidates and participate in eligible election ballots.',
+                    cta: 'Open Voting Portal',
+                    icon: Users
+                  },
+                  {
+                    id: 'kyc',
+                    title: 'Voter Registration',
+                    desc: 'Register as a voter and complete identity verification.',
+                    cta: 'Register & Verify',
                     icon: UserCheck
                   },
                   {
-                    title: 'Real-Time Election Analytics',
-                    desc: 'Monitor voter turnout and candidate vote distribution.',
-                    icon: BarChart3
+                    id: 'results',
+                    title: 'Election Results',
+                    desc: 'Review official election results and candidate vote distribution.',
+                    cta: 'View Results',
+                    icon: ChartNoAxesCombined
                   },
                   {
-                    title: 'Blockchain Auditability',
-                    desc: 'Verify election activity and transaction history.',
+                    id: 'audit',
+                    title: 'Audit History',
+                    desc: 'Inspect blockchain transactions and election activity.',
+                    cta: 'View Audit Records',
                     icon: History
+                  },
+                  {
+                    id: 'admin',
+                    title: 'Admin Console',
+                    desc: 'Manage elections, candidates, verifiers, and administrative operations.',
+                    cta: 'Open Admin Console',
+                    icon: ShieldCheck
+                  },
+                  {
+                    id: 'settings',
+                    title: 'Settings',
+                    desc: 'Manage application preferences and wallet-related settings.',
+                    cta: 'Open Settings',
+                    icon: Settings
                   }
-                ].map((cap) => {
-                  const CapIcon = cap.icon;
+                ].map((mod) => {
+                  const ModIcon = mod.icon;
                   return (
-                    <div key={cap.title} className="gov-card p-5 space-y-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center">
-                        <CapIcon className="w-5 h-5 text-[#2563EB]" />
+                    <div
+                      key={mod.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => navigateToModule(mod.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigateToModule(mod.id);
+                        }
+                      }}
+                      className="gov-card p-5 flex flex-col justify-between space-y-5 cursor-pointer group hover:-translate-y-0.5 transition-all"
+                    >
+                      <div className="space-y-3">
+                        <div className="w-10 h-10 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center group-hover:bg-[#2563EB] transition-colors">
+                          <ModIcon className="w-5 h-5 text-[#2563EB] group-hover:text-white transition-colors" />
+                        </div>
+                        <h3 className="text-sm font-bold text-[#10213A]">{mod.title}</h3>
+                        <p className="text-xs text-[#667085] leading-relaxed">{mod.desc}</p>
                       </div>
-                      <h3 className="text-sm font-bold text-[#10213A]">{cap.title}</h3>
-                      <p className="text-xs text-[#667085] leading-relaxed">{cap.desc}</p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigateToModule(mod.id);
+                        }}
+                        className="w-full py-2.5 px-3.5 rounded-lg text-xs font-semibold btn-secondary group-hover:border-[#2563EB] group-hover:text-[#2563EB] flex items-center justify-between cursor-pointer"
+                      >
+                        <span>{mod.cta}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   );
                 })}
               </div>
             </section>
 
-            {/* SECTION 6: HOW IT WORKS */}
-            <section id="how-it-works" className="gov-card p-6 sm:p-8 space-y-6">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#2563EB]">Participation Workflow</div>
-                <h2 className="text-xl font-bold text-[#10213A] mt-0.5">How It Works</h2>
-                <p className="text-xs text-[#667085] mt-1">
-                  All participants must satisfy identity verification and EVT ballot eligibility requirements enforced on-chain before casting a vote.
+            {/* ABOUT THE PLATFORM */}
+            <section id="about-platform" className="gov-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <h2 className="text-xl sm:text-2xl font-bold text-[#10213A]">
+                  Built for Transparent Digital Governance
+                </h2>
+                <p className="text-sm text-[#667085] leading-relaxed">
+                  The International Voting System combines wallet-based participation, identity verification, smart contract-based voting, and publicly verifiable election records.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {[
-                  {
-                    step: '01',
-                    title: 'Voter Registration',
-                    desc: 'Connect your MetaMask wallet on Sepolia and prepare an official identity document (CNIC, Passport, or Driving License).'
-                  },
-                  {
-                    step: '02',
-                    title: 'Two-Step KYC Verification',
-                    desc: 'Complete Step 1 document OCR scan and hash submission, followed by Step 2 on-chain approval from an Authorized Verifier.'
-                  },
-                  {
-                    step: '03',
-                    title: 'Ballot Token Eligibility & Voting',
-                    desc: 'Claim your single non-transferable EVT ballot token once verified, review candidates, and cast one irreversible ballot.'
-                  },
-                  {
-                    step: '04',
-                    title: 'Transparent Results & Verification',
-                    desc: 'Track tallies, inspect transaction hashes on Sepolia Etherscan, and view certified winners once the election concludes.'
-                  }
-                ].map((item) => (
-                  <div key={item.step} className="p-4 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] space-y-2">
-                    <div className="text-xs font-mono font-bold text-[#2563EB]">STEP {item.step}</div>
-                    <h3 className="text-sm font-bold text-[#10213A]">{item.title}</h3>
-                    <p className="text-xs text-[#667085] leading-relaxed">{item.desc}</p>
-                  </div>
-                ))}
+              <div className="flex items-center space-x-3 flex-shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#10213A] flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-xs">
+                  <div className="font-bold text-[#10213A]">Role-Verified Governance</div>
+                  <div className="text-[#667085]">On-chain smart contract enforcement</div>
+                </div>
               </div>
             </section>
 
-            {/* SECTION 7: SECURITY & TRANSPARENCY */}
-            <section className="gov-card p-6 sm:p-8 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E2E8F0] pb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-[#10213A]">Security &amp; Transparency Architecture</h2>
-                  <p className="text-xs text-[#667085] mt-0.5">Verifiable governance controls enforced by the deployed V5 smart contract.</p>
-                </div>
-                <a
-                  href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
-                >
-                  <span>Inspect Contract on Etherscan</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+            {/* COMPACT SECURITY & NETWORK TRUST BAR */}
+            <section className="gov-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <span className="inline-flex items-center space-x-2 font-semibold text-[#10213A]">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                  <span>Ethereum Sepolia Testnet</span>
+                </span>
+                <span className="text-[#667085] font-medium">
+                  Chain ID <strong className="text-[#10213A] font-mono">{SEPOLIA_CHAIN_ID}</strong>
+                </span>
+                <span className="text-[#667085] font-mono break-all">
+                  Contract: <strong className="text-[#10213A]">{CONTRACT_ADDRESS}</strong>
+                </span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-                {[
-                  {
-                    title: 'Blockchain-Based Voting Records',
-                    desc: 'Ballot submissions and election state transitions are recorded on Ethereum Sepolia.'
-                  },
-                  {
-                    title: 'Authorized Verifier Approval',
-                    desc: 'Voter eligibility requires explicit on-chain attestation from an Admin-authorized Verifier.'
-                  },
-                  {
-                    title: 'Wallet-Based Participation',
-                    desc: 'Actions are signed directly by each participant’s MetaMask wallet without custodial intermediaries.'
-                  },
-                  {
-                    title: 'Smart Contract Verification',
-                    desc: 'Single-use EVT token burning prevents duplicate votes within the same election session.'
-                  },
-                  {
-                    title: 'Publicly Inspectable Activity',
-                    desc: 'Every election event, candidate tally, and transaction hash can be independently inspected on Sepolia Etherscan.'
-                  }
-                ].map((sec) => (
-                  <div key={sec.title} className="p-4 rounded-lg bg-[#F5F7FB] border border-[#E2E8F0] space-y-1.5">
-                    <div className="flex items-center space-x-2">
-                      <Shield className="w-4 h-4 text-[#2563EB]" />
-                      <h3 className="font-bold text-[#10213A]">{sec.title}</h3>
-                    </div>
-                    <p className="text-[#667085] leading-relaxed">{sec.desc}</p>
-                  </div>
-                ))}
-              </div>
+              <a
+                href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center space-x-1.5 font-semibold text-[#2563EB] hover:underline flex-shrink-0"
+              >
+                <span>Verify on Sepolia Etherscan</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             </section>
           </div>
         )}
@@ -2369,19 +2326,21 @@ export default function App() {
             </div>
 
             <div className="space-y-2">
-              <div className="font-bold text-white uppercase tracking-wider text-[11px]">Documentation &amp; Support</div>
+              <div className="font-bold text-white uppercase tracking-wider text-[11px]">About &amp; Governance</div>
               <button
-                onClick={() => {
-                  setActivePage('home');
-                  setTimeout(() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }), 100);
-                }}
+                onClick={() => scrollToHomeSection('platform-modules')}
                 className="block text-slate-400 hover:text-white cursor-pointer"
               >
-                Voter Participation Guide
+                Explore Platform Modules
               </button>
-              <div className="text-slate-400">Support: governance@internationalvoting.edu.example</div>
+              <button
+                onClick={() => scrollToHomeSection('about-platform')}
+                className="block text-slate-400 hover:text-white cursor-pointer"
+              >
+                About Digital Governance
+              </button>
               <div className="text-[11px] text-slate-500 pt-1">
-                &copy; {new Date().getFullYear()} International Voting System
+                &copy; {new Date().getFullYear()} International Voting System. All rights reserved.
               </div>
             </div>
           </div>
