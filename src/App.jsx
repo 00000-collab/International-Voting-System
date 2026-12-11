@@ -915,9 +915,9 @@ export default function App() {
 
       {/* SECTION 1: INSTITUTIONAL TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Left: Brand & Mobile Menu Trigger */}
-          <div className="flex items-center space-x-3 min-w-0">
+          <div className="flex items-center space-x-2.5 flex-shrink-0">
             <button
               onClick={() => setMobileNavOpen(true)}
               className="xl:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172033]"
@@ -927,17 +927,17 @@ export default function App() {
             </button>
             <button
               onClick={() => setActivePage('home')}
-              className="flex items-center space-x-2.5 text-left cursor-pointer group min-w-0"
+              className="flex items-center space-x-2.5 text-left cursor-pointer group flex-shrink-0"
             >
               <div className="w-9 h-9 rounded-lg bg-[#10213A] flex items-center justify-center flex-shrink-0 shadow-sm group-hover:bg-[#18365B] transition">
                 <Globe className="w-4.5 h-4.5 text-white" />
               </div>
-              <div className="min-w-0">
-                <div className="brand-title text-sm font-bold text-[#10213A] tracking-tight truncate">
-                  International Voting System
+              <div className="whitespace-nowrap">
+                <div className="brand-title text-sm font-bold text-[#10213A] tracking-tight leading-tight">
+                  International Voting
                 </div>
-                <div className="text-[10px] font-medium text-[#667085] hidden sm:block">
-                  Blockchain Governance Infrastructure
+                <div className="text-[10px] font-medium text-[#667085] leading-tight hidden sm:block">
+                  Sepolia Governance
                 </div>
               </div>
             </button>
@@ -951,7 +951,7 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => setActivePage(item.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-1.5 rounded-lg text-[11px] 2xl:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                     active
                       ? 'header-nav-btn-active bg-[#2563EB] text-white shadow-xs'
                       : 'header-nav-btn text-[#667085] hover:text-[#10213A] hover:bg-slate-100'
