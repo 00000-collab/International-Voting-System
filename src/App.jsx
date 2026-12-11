@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
 import { CONTRACT_ADDRESS, CONTRACT_ABI, SEPOLIA_CHAIN_ID, SEPOLIA_RPC_URL } from './contracts/contractConfig.js';
 import AppLayout from './components/AppLayout.jsx';
+import HomePage from './pages/HomePage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import ElectionsPage from './pages/ElectionsPage.jsx';
 import CandidatesVotingPage from './pages/CandidatesVotingPage.jsx';
@@ -18,10 +19,12 @@ import {
   ShieldCheck,
   ChartNoAxesCombined,
   History,
-  Settings
+  Settings,
+  Home
 } from 'lucide-react';
 
 const NAV_ITEMS = [
+  { id: 'home', label: 'Home', headerTitle: 'International Voting System', icon: Home },
   { id: 'overview', label: 'Overview', headerTitle: 'Election Overview', icon: LayoutDashboard },
   { id: 'elections', label: 'Elections', headerTitle: 'Election Management', icon: Vote },
   { id: 'candidates', label: 'Candidates & Voting', headerTitle: 'Candidate Directory & Ballot Portal', icon: Users },
@@ -76,7 +79,7 @@ export default function App() {
   // Navigation & UI State
   const getInitialPage = () => {
     const hash = (window.location.hash || '').replace('#', '').trim();
-    return NAV_ITEMS.some((n) => n.id === hash) ? hash : 'overview';
+    return NAV_ITEMS.some((n) => n.id === hash) ? hash : 'home';
   };
   const [activePage, setActivePage] = useState(getInitialPage);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -823,6 +826,38 @@ export default function App() {
   const totalVotesInSelected = candidatesList.reduce((acc, c) => acc + c.votes, 0);
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage) || NAV_ITEMS[0];
   const currentStatusInfo = getElectionStatusInfo(electionData, nowTimestamp);
+
+  if (activePage === 'home') {
+    return (
+      <HomePage
+        account={account}
+        chainId={chainId}
+        balance={balance}
+        loading={loading}
+        isRefreshing={isRefreshing}
+        darkTheme={darkTheme}
+        walletMenuOpen={walletMenuOpen}
+        setWalletMenuOpen={setWalletMenuOpen}
+        onSwitchSepolia={async () => {
+          const ok = await switchToSepolia();
+          if (ok) await connectWallet();
+        }}
+        onRefresh={handleRefreshAll}
+        onToggleTheme={() => setDarkTheme((prev) => !prev)}
+        onConnectWallet={connectWallet}
+        onSwitchWallet={handleSwitchWallet}
+        onDisconnectWallet={handleDisconnectWallet}
+        onCopyAddress={() => {
+          navigator.clipboard?.writeText(account);
+          setWalletMenuOpen(false);
+          showNotification('success', 'Wallet address copied to clipboard.');
+        }}
+        statusMsg={statusMsg}
+        onDismissNotification={() => setStatusMsg({ type: '', text: '' })}
+        onNavigate={navigateTo}
+      />
+    );
+  }
 
   return (
     <AppLayout

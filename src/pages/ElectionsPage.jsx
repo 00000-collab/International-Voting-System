@@ -128,7 +128,7 @@ export default function ElectionsPage({
             placeholder="Search elections by title or ID..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full gov-input pl-9"
+            className="w-full gov-input !pl-9"
           />
         </div>
 

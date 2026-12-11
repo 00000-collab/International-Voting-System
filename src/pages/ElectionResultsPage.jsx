@@ -36,7 +36,7 @@ export default function ElectionResultsPage({
               <select
                 value={selectedElectionId}
                 onChange={(e) => onSelectElectionId(Number(e.target.value))}
-                className="gov-input h-9 py-1 px-3 text-xs font-semibold text-[#12243A] max-w-[240px] truncate"
+                className="gov-input h-9 py-1 pl-3 pr-7 text-xs font-semibold text-[#12243A] max-w-[260px] truncate"
                 aria-label="Select Election for Results"
               >
                 {allElections.map((el) => (

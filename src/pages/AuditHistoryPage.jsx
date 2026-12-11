@@ -88,7 +88,7 @@ export default function AuditHistoryPage({ eventLogs }) {
             placeholder="Filter by tx hash, wallet, or details..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full gov-input pl-9"
+            className="w-full gov-input !pl-9"
           />
         </div>
 
