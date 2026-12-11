@@ -55,12 +55,19 @@ export default function IdentityVerificationPortal({
     try {
       setLoadingQueue(true);
       const count = Number(await activeContract.getPendingKycCount());
-      const items = [];
-      for (let i = 0; i < count; i++) {
-        const walletAddr = await activeContract.pendingKycWallets(i);
-        const rec = await activeContract.kycRecords(walletAddr);
-        const statusNum = Number(rec.status);
-        items.push({
+      if (count === 0) {
+        setPendingList([]);
+        return;
+      }
+      const walletAddrs = await Promise.all(
+        Array.from({ length: count }, (_, i) => activeContract.pendingKycWallets(i))
+      );
+      const records = await Promise.all(
+        walletAddrs.map((walletAddr) => activeContract.kycRecords(walletAddr))
+      );
+      const items = walletAddrs.map((walletAddr, idx) => {
+        const rec = records[idx];
+        return {
           wallet: walletAddr,
           identityHash: rec.identityHash,
           documentHash: rec.documentHash,
@@ -69,10 +76,10 @@ export default function IdentityVerificationPortal({
           submittedAt: Number(rec.submittedAt),
           verifiedAt: Number(rec.verifiedAt),
           verifiedBy: rec.verifiedBy,
-          status: statusNum,
+          status: Number(rec.status),
           rejectionReason: rec.rejectionReason
-        });
-      }
+        };
+      });
       setPendingList(items.reverse());
     } catch (err) {
       console.warn('Could not load pending KYC queue:', err);

@@ -65,11 +65,11 @@ function getElectionStatusInfo(e, nowTs) {
 
 function StatusBadge({ label, tone }) {
   const styles = {
-    success: 'bg-emerald-50 text-[#16845B] border-emerald-200',
-    error: 'bg-rose-50 text-[#D64545] border-rose-200',
-    gold: 'bg-amber-50 text-amber-800 border-amber-200',
-    navy: 'bg-[#10243A]/10 text-[#10243A] border-[#10243A]/20',
-    slate: 'bg-slate-100 text-[#718096] border-[#E2E8F0]'
+    success: 'badge-success bg-emerald-50 text-[#16845B] border-emerald-200',
+    error: 'badge-error bg-rose-50 text-[#D64545] border-rose-200',
+    gold: 'badge-gold bg-amber-50 text-amber-800 border-amber-200',
+    navy: 'badge-navy bg-[#10243A]/10 text-[#10243A] border-[#10243A]/20',
+    slate: 'badge-slate bg-slate-100 text-[#718096] border-[#E2E8F0]'
   };
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${styles[tone] || styles.slate}`}>
@@ -326,14 +326,14 @@ export default function App() {
     }
   };
 
-  // Refresh Blockchain State
+  // Refresh Blockchain State (parallelized for instant sync)
   const handleRefreshAll = async () => {
     try {
       setIsRefreshing(true);
-      await fetchGlobalData();
-      if (selectedElectionId > 0) {
-        await fetchElectionDetails(selectedElectionId);
-      }
+      await Promise.all([
+        fetchGlobalData(),
+        selectedElectionId > 0 ? fetchElectionDetails(selectedElectionId) : Promise.resolve()
+      ]);
       showNotification('success', 'Blockchain state synchronized with Sepolia.');
     } catch (err) {
       showNotification('error', 'Failed to refresh blockchain state.');
@@ -383,51 +383,68 @@ export default function App() {
       setElectionCount(countNum);
       setAdminAddress(adminAddr);
 
-      const electionsArr = [];
-      for (let i = 1; i <= countNum; i++) {
-        const e = await activeContract.election(i);
-        electionsArr.push({
-          id: i,
-          name: e.name || `Election #${i}`,
-          totalcandidates: Number(e.totalcandidates),
-          activecandidates: Number(e.activecandidates),
-          starttime: Number(e.starttime),
-          endtime: Number(e.endtime),
-          totalwinners: Number(e.totalwinners),
-          winningvotes: Number(e.winningvotes),
-          resultdeclared: Boolean(e.resultdeclared),
-          paused: Boolean(e.paused),
-          cancelled: Boolean(e.cancelled)
-        });
-      }
+      const electionsPromise = countNum > 0
+        ? Promise.all(Array.from({ length: countNum }, (_, idx) => activeContract.election(idx + 1)))
+        : Promise.resolve([]);
+
+      const kycCountPromise = activeContract.getPendingKycCount().catch(() => 0n);
+
+      const accountChecksPromise = account
+        ? Promise.all([
+            activeContract.verifiers(account),
+            activeContract.registeredvoters(account),
+            activeContract.kycRecords(account).catch(() => null)
+          ])
+        : Promise.resolve(null);
+
+      const [rawElections, rawKycCount, accountChecks] = await Promise.all([
+        electionsPromise,
+        kycCountPromise,
+        accountChecksPromise
+      ]);
+
+      const electionsArr = rawElections.map((e, idx) => ({
+        id: idx + 1,
+        name: e.name || `Election #${idx + 1}`,
+        totalcandidates: Number(e.totalcandidates),
+        activecandidates: Number(e.activecandidates),
+        starttime: Number(e.starttime),
+        endtime: Number(e.endtime),
+        totalwinners: Number(e.totalwinners),
+        winningvotes: Number(e.winningvotes),
+        resultdeclared: Boolean(e.resultdeclared),
+        paused: Boolean(e.paused),
+        cancelled: Boolean(e.cancelled)
+      }));
       setAllElections(electionsArr.reverse());
 
       if (countNum > 0 && selectedElectionId === 0) {
         setSelectedElectionId(countNum);
       }
 
-      // Count verified KYC voters on-chain
-      try {
-        const kycCount = Number(await activeContract.getPendingKycCount());
-        let verified = 0;
-        for (let i = 0; i < kycCount; i++) {
-          const w = await activeContract.pendingKycWallets(i);
-          const rec = await activeContract.kycRecords(w);
-          if (Number(rec.status) === 2) verified++;
+      // Count verified KYC voters in parallel
+      const kycCount = Number(rawKycCount || 0);
+      if (kycCount > 0) {
+        try {
+          const wallets = await Promise.all(
+            Array.from({ length: kycCount }, (_, i) => activeContract.pendingKycWallets(i))
+          );
+          const recs = await Promise.all(wallets.map((w) => activeContract.kycRecords(w)));
+          const verified = recs.filter((rec) => Number(rec.status) === 2).length;
+          setVerifiedVoterCount(verified);
+        } catch (e) {
+          console.warn('KYC count fetch warning:', e);
         }
-        setVerifiedVoterCount(verified);
-      } catch (e) {
-        console.warn('KYC count fetch warning:', e);
+      } else {
+        setVerifiedVoterCount(0);
       }
 
-      if (account) {
+      if (account && accountChecks) {
+        const [isVer, isReg, rec] = accountChecks;
         setIsAdmin(adminAddr.toLowerCase() === account.toLowerCase());
-        const isVer = await activeContract.verifiers(account);
         setIsVerifier(Boolean(isVer));
-        const isReg = await activeContract.registeredvoters(account);
         setIsRegisteredVoter(Boolean(isReg));
-        try {
-          const rec = await activeContract.kycRecords(account);
+        if (rec) {
           setKycStatus(Number(rec.status));
           setKycRecord({
             identityHash: rec.identityHash,
@@ -436,8 +453,6 @@ export default function App() {
             authenticityScore: Number(rec.authenticityScore),
             rejectionReason: rec.rejectionReason
           });
-        } catch (e) {
-          console.warn('Global KYC check error:', e);
         }
       }
     } catch (err) {
@@ -476,43 +491,47 @@ export default function App() {
         cancelled: Boolean(e.cancelled)
       });
 
-      const candArr = [];
-      for (let i = 1; i <= totalCandidates; i++) {
-        const c = await activeContract.candidates(idToFetch, i);
-        candArr.push({
-          id: i,
-          name: c.name,
-          party: c.party || 'Independent',
-          age: Number(c.age || 0),
-          candidateAddress: c.candidateAddress || '',
-          votes: Number(c.votes),
-          active: Boolean(c.active)
-        });
-      }
+      const [rawCandidates, rawWinnerIds, accountElectionState] = await Promise.all([
+        totalCandidates > 0
+          ? Promise.all(Array.from({ length: totalCandidates }, (_, i) => activeContract.candidates(idToFetch, i + 1)))
+          : Promise.resolve([]),
+        resultDeclared && totalWinners > 0
+          ? Promise.all(Array.from({ length: totalWinners }, (_, i) => activeContract.winners(idToFetch, i + 1)))
+          : Promise.resolve([]),
+        account
+          ? Promise.all([activeContract.evtbalance(idToFetch, account), activeContract.hasvoted(idToFetch, account)])
+          : Promise.resolve(null)
+      ]);
+
+      const candArr = rawCandidates.map((c, idx) => ({
+        id: idx + 1,
+        name: c.name,
+        party: c.party || 'Independent',
+        age: Number(c.age || 0),
+        candidateAddress: c.candidateAddress || '',
+        votes: Number(c.votes),
+        active: Boolean(c.active)
+      }));
       setCandidatesList(candArr);
 
       if (resultDeclared && totalWinners > 0) {
-        const winArr = [];
-        for (let i = 1; i <= totalWinners; i++) {
-          const candId = await activeContract.winners(idToFetch, i);
+        const winArr = rawWinnerIds.map((candId) => {
           const candDetails = candArr.find((c) => c.id === Number(candId));
-          winArr.push({
+          return {
             candidateId: Number(candId),
             name: candDetails ? candDetails.name : `Candidate #${candId}`,
             party: candDetails ? candDetails.party : '',
             votes: candDetails ? candDetails.votes : winningVotes
-          });
-        }
+          };
+        });
         setWinnersList(winArr);
       } else {
         setWinnersList([]);
       }
 
-      if (account) {
-        const evt = await activeContract.evtbalance(idToFetch, account);
-        setVoterEvtBalance(Number(evt));
-        const voted = await activeContract.hasvoted(idToFetch, account);
-        setUserHasVoted(Boolean(voted));
+      if (account && accountElectionState) {
+        setVoterEvtBalance(Number(accountElectionState[0]));
+        setUserHasVoted(Boolean(accountElectionState[1]));
       }
     } catch (err) {
       console.error('Election details fetch error:', err);
@@ -825,26 +844,26 @@ export default function App() {
         <div className="fixed inset-0 bg-[#10243A]/50 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
       )}
 
-      {/* SIDEBAR NAVIGATION (#10243A Midnight Navy) */}
+      {/* SIDEBAR NAVIGATION (#0A192C Deep Institutional Navy) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-68 bg-[#10243A] text-white flex flex-col justify-between transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-[#0A192C] border-r border-white/10 text-white flex flex-col justify-between transition-transform duration-200 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
-        style={{ width: '268px' }}
+        style={{ width: '264px' }}
       >
         <div>
           {/* Crest & Brand */}
-          <div className="p-5 border-b border-white/10 civic-globe-bg">
+          <div className="px-5 py-4 border-b border-white/10 civic-globe-bg">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-[#147D78] border border-[#C5A45D]/50 flex items-center justify-center shadow-sm">
-                  <Globe className="w-5 h-5 text-white" />
+                <div className="w-9 h-9 rounded-lg bg-[#147D78]/25 border border-[#C5A45D]/45 flex items-center justify-center shadow-sm">
+                  <Globe className="w-4.5 h-4.5 text-[#C5A45D]" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold tracking-tight text-white leading-tight">
+                  <div className="text-[13px] font-bold tracking-tight text-white leading-tight">
                     International Voting
                   </div>
-                  <div className="text-[11px] font-medium text-[#C5A45D] tracking-wide">
+                  <div className="text-[11px] font-medium text-slate-400 tracking-wide">
                     Sepolia Governance
                   </div>
                 </div>
@@ -864,14 +883,14 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => { setActivePage(item.id); setMobileNavOpen(false); }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#147D78] text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#147D78]/20 text-white border border-[#147D78]/45 shadow-sm'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-100 border border-transparent'
                   }`}
                 >
                   <span className="flex items-center space-x-3">
-                    <Icon className={`w-4 h-4 ${active ? 'text-[#C5A45D]' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 ${active ? 'text-[#147D78]' : 'text-slate-400'}`} />
                     <span>{item.label}</span>
                   </span>
                   {item.id === 'kyc' && kycStatus === 1 && (
@@ -914,25 +933,23 @@ export default function App() {
           <div className="flex items-center space-x-3 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#172B3A] hover:bg-slate-50"
+              className="lg:hidden header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#172B3A]"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center space-x-1.5 text-[11px] text-[#718096] font-medium">
-                <span>International E-Voting</span>
-                <ChevronRight className="w-3 h-3" />
-                <span className="text-[#147D78] font-semibold truncate">{currentNav.label}</span>
+              <div className="text-[10px] uppercase tracking-wider text-[#718096] font-semibold">
+                International E-Voting
               </div>
-              <h1 className="text-base sm:text-lg font-bold text-[#10243A] truncate">{currentNav.label}</h1>
+              <h1 className="text-base sm:text-lg font-bold text-[#10243A] tracking-tight truncate">{currentNav.label}</h1>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2">
             <button
               onClick={() => setDarkTheme((prev) => !prev)}
-              title={darkTheme ? 'Switch to Institutional Light Theme' : 'Switch to Civic Pulse Dark Theme'}
-              className="p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] hover:bg-slate-50 cursor-pointer transition"
+              title={darkTheme ? 'Switch to Institutional Light Theme' : 'Switch to Civic Dark Theme'}
+              className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] cursor-pointer transition"
             >
               {darkTheme ? <Sun className="w-4 h-4 text-[#C5A45D]" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -942,7 +959,7 @@ export default function App() {
                 <select
                   value={selectedElectionId}
                   onChange={(e) => setSelectedElectionId(Number(e.target.value))}
-                  className="hidden md:block gov-input py-1.5 px-2.5 text-xs font-semibold text-[#10243A] max-w-[200px]"
+                  className="hidden md:block gov-input py-1.5 px-2.5 text-xs font-semibold text-[#10243A] max-w-[210px]"
                   aria-label="Select Active Election"
                 >
                   {allElections.map((el) => (
@@ -955,7 +972,7 @@ export default function App() {
               <button
                 onClick={handleRefreshAll}
                 disabled={isRefreshing}
-                className="p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] hover:bg-slate-50 cursor-pointer transition"
+                className="header-icon-btn p-2 rounded-lg border border-[#E2E8F0] text-[#718096] hover:text-[#147D78] cursor-pointer transition"
                 title="Refresh Blockchain State"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#147D78]' : ''}`} />
@@ -981,11 +998,11 @@ export default function App() {
               <div className="relative">
                 <button
                   onClick={() => setWalletMenuOpen((prev) => !prev)}
-                  className="flex items-center space-x-2.5 bg-[#F4F6F9] border border-[#E2E8F0] rounded-lg px-3 py-1.5 cursor-pointer hover:border-[#147D78] transition"
+                  className="wallet-pill flex items-center space-x-2.5 bg-[#F4F6F9] border border-[#E2E8F0] rounded-lg px-3 py-1.5 cursor-pointer hover:border-[#147D78] transition"
                 >
                   <div className="w-2 h-2 rounded-full bg-[#16845B]" />
                   <div className="text-right leading-tight">
-                    <div className="text-xs font-mono font-bold text-[#10243A]">
+                    <div className="wallet-pill-addr text-xs font-mono font-bold text-[#10243A]">
                       {account.slice(0, 6)}...{account.slice(-4)}
                     </div>
                     <div className="text-[10px] font-semibold text-[#147D78]">{balance} ETH</div>
@@ -1057,12 +1074,12 @@ export default function App() {
             <div
               className={`p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold shadow-sm animate-fade-in ${
                 statusMsg.type === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-[#D64545]'
+                  ? darkTheme ? 'bg-rose-950/60 border-rose-500/35 text-rose-200' : 'bg-rose-50 border-rose-200 text-[#D64545]'
                   : statusMsg.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-[#16845B]'
+                  ? darkTheme ? 'bg-emerald-950/60 border-emerald-500/35 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-[#16845B]'
                   : statusMsg.type === 'warning'
-                  ? 'bg-amber-50 border-amber-200 text-amber-900'
-                  : 'bg-white border-[#E2E8F0] text-[#10243A]'
+                  ? darkTheme ? 'bg-amber-950/60 border-amber-500/35 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'
+                  : darkTheme ? 'bg-[#0E2238] border-slate-600/40 text-slate-200' : 'bg-white border-[#E2E8F0] text-[#10243A]'
               }`}
             >
               <div className="flex items-center space-x-2.5">
@@ -1083,7 +1100,7 @@ export default function App() {
           {activePage === 'overview' && (
             <div className="space-y-6">
               {/* Role & KYC Status Strip */}
-              <div className="gov-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-l-4 border-l-[#147D78]">
+              <div className="gov-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="text-[11px] uppercase tracking-wider font-bold text-[#718096]">
                     Institutional Identity &amp; Role Status
@@ -1129,47 +1146,59 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 5 Executive KPI Cards (Inspired by Reference Theme) */}
+              {/* 5 Executive KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div className="gov-card p-4 border-t-4 border-t-[#10243A]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#718096]">Total Elections</div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="text-2xl font-extrabold text-[#10243A]">{electionCount}</span>
+                <div className="gov-card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Total Elections</span>
+                    <Vote className="w-3.5 h-3.5 text-[#147D78]" />
+                  </div>
+                  <div className="mt-2.5 flex items-baseline justify-between">
+                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{electionCount}</span>
                     <span className="text-[11px] font-semibold text-[#147D78]">On-Chain</span>
                   </div>
                 </div>
-                <div className="gov-card p-4 border-t-4 border-t-[#147D78]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#718096]">Active Elections</div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="text-2xl font-extrabold text-[#16845B]">{activeElectionsCount}</span>
+                <div className="gov-card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Active Elections</span>
+                    <Radio className="w-3.5 h-3.5 text-[#16845B]" />
+                  </div>
+                  <div className="mt-2.5 flex items-baseline justify-between">
+                    <span className="text-2xl font-bold tabular-nums text-[#16845B]">{activeElectionsCount}</span>
                     <span className="text-[11px] font-semibold text-[#718096]">Live</span>
                   </div>
                 </div>
-                <div className="gov-card p-4 border-t-4 border-t-[#C5A45D]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#718096]">Verified Voters</div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="text-2xl font-extrabold text-[#10243A]">{verifiedVoterCount}</span>
+                <div className="gov-card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Verified Voters</span>
+                    <UserCheck className="w-3.5 h-3.5 text-[#C5A45D]" />
+                  </div>
+                  <div className="mt-2.5 flex items-baseline justify-between">
+                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{verifiedVoterCount}</span>
                     <span className="text-[11px] font-semibold text-[#C5A45D]">2-Step KYC</span>
                   </div>
                 </div>
-                <div className="gov-card p-4 border-t-4 border-t-[#16845B]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#718096]">Votes Cast</div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="text-2xl font-extrabold text-[#10243A]">{totalVotesInSelected}</span>
+                <div className="gov-card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Votes Cast</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#147D78]" />
+                  </div>
+                  <div className="mt-2.5 flex items-baseline justify-between">
+                    <span className="text-2xl font-bold tabular-nums text-[#10243A]">{totalVotesInSelected}</span>
                     <span className="text-[11px] font-semibold text-[#718096]">Selected</span>
                   </div>
                 </div>
-                <div className="gov-card p-4 border-t-4 border-t-[#147D78] flex items-center justify-between">
+                <div className="gov-card p-4 flex items-center justify-between">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#718096]">Turnout</div>
-                    <div className="mt-1 text-2xl font-extrabold text-[#10243A]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#718096]">Turnout</div>
+                    <div className="mt-2 text-2xl font-bold tabular-nums text-[#10243A]">
                       {verifiedVoterCount > 0 ? Math.min(100, Math.round((totalVotesInSelected / verifiedVoterCount) * 100)) : 0}%
                     </div>
                   </div>
                   <svg className="w-11 h-11" viewBox="0 0 44 44">
-                    <circle className="text-slate-200 stroke-current" strokeWidth="4" fill="transparent" r="18" cx="22" cy="22" />
+                    <circle className="text-slate-600/25 stroke-current" strokeWidth="4" fill="transparent" r="18" cx="22" cy="22" />
                     <circle
-                      className="progress-ring__circle text-[#C5A45D] stroke-current"
+                      className="progress-ring__circle text-[#147D78] stroke-current"
                       strokeWidth="4"
                       strokeLinecap="round"
                       fill="transparent"
@@ -1197,14 +1226,14 @@ export default function App() {
                       {candidatesList.slice(0, 6).map((c, idx) => {
                         const maxV = Math.max(1, ...candidatesList.map((x) => x.votes));
                         const barH = Math.max(12, Math.round((c.votes / maxV) * 100));
-                        const barColors = ['bg-[#10243A]', 'bg-[#147D78]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
+                        const barColors = ['bg-[#147D78]', 'bg-[#38BDF8]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
                         return (
                           <div key={c.id} className="flex-1 flex flex-col items-center space-y-1.5">
-                            <span className="text-[11px] font-mono font-bold text-[#10243A]">{c.votes}</span>
-                            <div className="w-full max-w-[38px] bg-[#F4F6F9] rounded-t-md h-24 flex items-end overflow-hidden border border-[#E2E8F0]">
+                            <span className="text-[11px] font-mono font-bold tabular-nums text-[#10243A]">{c.votes}</span>
+                            <div className="w-full max-w-[40px] bg-[#F4F6F9] rounded-t-md h-24 flex items-end overflow-hidden border border-[#E2E8F0]">
                               <div className={`w-full ${barColors[idx % barColors.length]} transition-all duration-500`} style={{ height: `${barH}%` }} />
                             </div>
-                            <span className="text-[10px] font-semibold text-[#718096] truncate max-w-[70px]">{c.name}</span>
+                            <span className="text-[10px] font-semibold text-[#718096] truncate max-w-[80px]">{c.name}</span>
                           </div>
                         );
                       })}
@@ -1219,7 +1248,7 @@ export default function App() {
                     <div className="space-y-3 pt-1">
                       {candidatesList.slice(0, 4).map((c, idx) => {
                         const pct = totalVotesInSelected > 0 ? Math.round((c.votes / totalVotesInSelected) * 100) : 0;
-                        const dotColors = ['bg-[#10243A]', 'bg-[#147D78]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
+                        const dotColors = ['bg-[#147D78]', 'bg-[#38BDF8]', 'bg-[#C5A45D]', 'bg-[#16845B]'];
                         return (
                           <div key={c.id} className="space-y-1">
                             <div className="flex justify-between text-xs">
@@ -1227,7 +1256,7 @@ export default function App() {
                                 <span className={`w-2.5 h-2.5 rounded-full ${dotColors[idx % dotColors.length]}`} />
                                 <span>{c.name}</span>
                               </span>
-                              <span className="font-mono font-bold text-[#10243A]">{pct}%</span>
+                              <span className="font-mono font-bold tabular-nums text-[#10243A]">{pct}%</span>
                             </div>
                             <div className="w-full h-2 bg-[#F4F6F9] rounded-full overflow-hidden">
                               <div className={`h-full ${dotColors[idx % dotColors.length]}`} style={{ width: `${pct}%` }} />

@@ -161,28 +161,52 @@
   color: #172B3A;
 }
 
-/* Dark Civic Pulse Theme Overrides (Image 2 Inspired) */
+/* Dark Civic Institutional Theme */
 .civic-dark {
-  background-color: #071728;
+  background-color: #061322;
   background-image:
-    radial-gradient(at 15% 10%, rgba(20, 125, 120, 0.22) 0px, transparent 45%),
-    radial-gradient(at 88% 12%, rgba(197, 164, 93, 0.11) 0px, transparent 42%),
-    linear-gradient(160deg, #071728 0%, #0A2036 55%, #0D2842 100%);
+    radial-gradient(at 14% 8%, rgba(20, 125, 120, 0.16) 0px, transparent 44%),
+    radial-gradient(at 88% 10%, rgba(197, 164, 93, 0.08) 0px, transparent 40%),
+    linear-gradient(180deg, #061322 0%, #091B30 100%);
   color: #E2E8F0;
 }
 .civic-dark header {
-  background-color: rgba(10, 31, 53, 0.92);
-  backdrop-filter: blur(10px);
-  border-color: rgba(56, 189, 248, 0.14);
+  background-color: rgba(10, 25, 44, 0.86);
+  backdrop-filter: blur(12px);
+  border-color: rgba(148, 163, 184, 0.14);
 }
 .civic-dark header h1 {
   color: #F8FAFC;
 }
+.civic-dark .header-icon-btn {
+  background-color: rgba(14, 34, 56, 0.8);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #CBD5E1;
+}
+.civic-dark .header-icon-btn:hover {
+  background-color: rgba(20, 125, 120, 0.18);
+  border-color: rgba(20, 125, 120, 0.5);
+  color: #FFFFFF;
+}
+.civic-dark .wallet-pill {
+  background-color: rgba(14, 34, 56, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+.civic-dark .wallet-pill:hover {
+  border-color: #147D78;
+}
+.civic-dark .wallet-pill-addr {
+  color: #F8FAFC;
+}
 .civic-dark .gov-card {
-  background-color: #0E2945;
-  border-color: rgba(56, 189, 248, 0.16);
+  background-color: #0E2238;
+  border-color: rgba(148, 163, 184, 0.16);
   color: #E2E8F0;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 4px 20px rgba(2, 8, 18, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+.civic-dark .gov-card:hover {
+  border-color: rgba(148, 163, 184, 0.28);
+  box-shadow: 0 8px 26px rgba(2, 8, 18, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .civic-dark .gov-card h1,
 .civic-dark .gov-card h2,
@@ -211,26 +235,70 @@
 .civic-dark .gov-card .bg-\[\#F4F6F9\],
 .civic-dark .gov-card .bg-slate-50,
 .civic-dark .gov-card .bg-slate-100 {
-  background-color: #081A2D;
-  border-color: rgba(56, 189, 248, 0.14);
+  background-color: #081728;
+  border-color: rgba(148, 163, 184, 0.14);
 }
 .civic-dark .gov-card .border-slate-100,
 .civic-dark .gov-card .border-slate-200,
-.civic-dark .gov-card .border-slate-300 {
-  border-color: rgba(56, 189, 248, 0.16);
+.civic-dark .gov-card .border-slate-300,
+.civic-dark .gov-card .border-\[\#E2E8F0\] {
+  border-color: rgba(148, 163, 184, 0.14);
 }
 .civic-dark .gov-input {
-  background-color: #081A2D;
-  border-color: rgba(56, 189, 248, 0.22);
+  background-color: #081728;
+  border-color: rgba(148, 163, 184, 0.22);
   color: #F1F5F9;
 }
+.civic-dark .gov-input::placeholder {
+  color: #64748B;
+}
 .civic-dark .btn-secondary {
-  background-color: #133456;
-  border-color: rgba(56, 189, 248, 0.22);
+  background-color: #132C47;
+  border-color: rgba(148, 163, 184, 0.22);
   color: #E2E8F0;
 }
 .civic-dark .btn-secondary:hover:not(:disabled) {
-  background-color: #19426C;
+  background-color: #1A3A5C;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+.civic-dark .btn-navy {
+  background-color: #193A5E;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+.civic-dark .btn-navy:hover:not(:disabled) {
+  background-color: #214B78;
+}
+/* Theme-aware Status Badges in Dark Mode */
+.civic-dark .badge-success {
+  background-color: rgba(22, 132, 91, 0.18);
+  color: #6EE7B7;
+  border-color: rgba(52, 211, 153, 0.3);
+}
+.civic-dark .badge-error {
+  background-color: rgba(214, 69, 69, 0.18);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+.civic-dark .badge-gold {
+  background-color: rgba(197, 164, 93, 0.16);
+  color: #FDE68A;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+.civic-dark .badge-navy {
+  background-color: rgba(56, 189, 248, 0.14);
+  color: #BAE6FD;
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.civic-dark .badge-slate {
+  background-color: rgba(148, 163, 184, 0.14);
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+.civic-dark ::-webkit-scrollbar-track {
+  background: #061322;
+}
+.civic-dark ::-webkit-scrollbar-thumb {
+  background: #1E3A5F;
 }
 
 /* Scrollbar */
