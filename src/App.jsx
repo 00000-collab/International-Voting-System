@@ -827,38 +827,6 @@ export default function App() {
   const currentNav = NAV_ITEMS.find((n) => n.id === activePage) || NAV_ITEMS[0];
   const currentStatusInfo = getElectionStatusInfo(electionData, nowTimestamp);
 
-  if (activePage === 'home') {
-    return (
-      <HomePage
-        account={account}
-        chainId={chainId}
-        balance={balance}
-        loading={loading}
-        isRefreshing={isRefreshing}
-        darkTheme={darkTheme}
-        walletMenuOpen={walletMenuOpen}
-        setWalletMenuOpen={setWalletMenuOpen}
-        onSwitchSepolia={async () => {
-          const ok = await switchToSepolia();
-          if (ok) await connectWallet();
-        }}
-        onRefresh={handleRefreshAll}
-        onToggleTheme={() => setDarkTheme((prev) => !prev)}
-        onConnectWallet={connectWallet}
-        onSwitchWallet={handleSwitchWallet}
-        onDisconnectWallet={handleDisconnectWallet}
-        onCopyAddress={() => {
-          navigator.clipboard?.writeText(account);
-          setWalletMenuOpen(false);
-          showNotification('success', 'Wallet address copied to clipboard.');
-        }}
-        statusMsg={statusMsg}
-        onDismissNotification={() => setStatusMsg({ type: '', text: '' })}
-        onNavigate={navigateTo}
-      />
-    );
-  }
-
   return (
     <AppLayout
       navItems={NAV_ITEMS}
@@ -896,6 +864,8 @@ export default function App() {
       statusMsg={statusMsg}
       onDismissNotification={() => setStatusMsg({ type: '', text: '' })}
     >
+      {activePage === 'home' && <HomePage onNavigate={navigateTo} />}
+
       {activePage === 'overview' && (
         <OverviewPage
           initialLoading={initialLoading}
