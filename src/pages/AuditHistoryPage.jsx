@@ -89,6 +89,7 @@ export default function AuditHistoryPage({ eventLogs }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full gov-input !pl-9"
+            style={{ paddingLeft: '2.25rem' }}
           />
         </div>
 
