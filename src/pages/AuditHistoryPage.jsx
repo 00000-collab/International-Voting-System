@@ -35,12 +35,24 @@ export default function AuditHistoryPage({ eventLogs }) {
     {
       key: 'data',
       label: 'Activity & Wallet / Details',
-      render: (ev) => <span className="text-[#182536] font-medium">{ev.data}</span>
+      render: (ev) => <span className="text-[#182638] font-medium">{ev.data}</span>
     },
     {
-      key: 'time',
-      label: 'Timestamp',
-      render: (ev) => <span className="font-mono text-[11px] text-[#667085] whitespace-nowrap">{ev.time}</span>
+      key: 'blockNumber',
+      label: 'Block',
+      render: (ev) =>
+        ev.blockNumber ? (
+          <a
+            href={`https://sepolia.etherscan.io/block/${ev.blockNumber}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-[11px] font-semibold text-[#14243A] hover:text-[#17847C] hover:underline whitespace-nowrap"
+          >
+            #{ev.blockNumber}
+          </a>
+        ) : (
+          <span className="font-mono text-[11px] text-[#718096] whitespace-nowrap">{ev.time}</span>
+        )
     },
     {
       key: 'status',
@@ -56,13 +68,13 @@ export default function AuditHistoryPage({ eventLogs }) {
             href={`https://sepolia.etherscan.io/tx/${ev.txHash}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center space-x-1 font-mono text-[11px] font-semibold text-[#315EAB] hover:underline"
+            className="inline-flex items-center space-x-1 font-mono text-[11px] font-semibold text-[#17847C] hover:underline"
           >
             <span>{ev.txHash.slice(0, 10)}...</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         ) : (
-          <span className="text-[11px] text-[#667085]">Live Event</span>
+          <span className="text-[11px] text-[#718096]">Live Event</span>
         )
     }
   ];
@@ -73,7 +85,7 @@ export default function AuditHistoryPage({ eventLogs }) {
         title="Blockchain Audit Records"
         description="Live deduplicated Ethereum Sepolia smart contract events and transaction explorer links."
         actions={
-          <span className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#18865B] px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70">
+          <span className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#198754] px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70">
             <Radio className="w-3.5 h-3.5" />
             <span>Listening Live</span>
           </span>
@@ -82,7 +94,7 @@ export default function AuditHistoryPage({ eventLogs }) {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#718096] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Filter by tx hash, wallet, or details..."
@@ -96,7 +108,7 @@ export default function AuditHistoryPage({ eventLogs }) {
         <select
           value={eventFilter}
           onChange={(e) => setEventFilter(e.target.value)}
-          className="gov-input h-9 py-1 px-3 text-xs font-semibold text-[#12243A] max-w-[200px]"
+          className="gov-input h-9 py-1 px-3 text-xs font-semibold text-[#14243A] max-w-[200px]"
           aria-label="Filter by Event Type"
         >
           {eventTypes.map((t) => (
@@ -111,7 +123,11 @@ export default function AuditHistoryPage({ eventLogs }) {
         columns={columns}
         data={filteredLogs}
         pageSize={7}
-        emptyText="No contract events captured in this browser session yet."
+        emptyText={
+          eventLogs.length > 0
+            ? 'No events match the current search or filter.'
+            : 'No contract events captured in this browser session yet.'
+        }
       />
     </div>
   );

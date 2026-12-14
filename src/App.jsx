@@ -5,7 +5,9 @@ import AppLayout from './components/AppLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import ElectionsPage from './pages/ElectionsPage.jsx';
-import CandidatesVotingPage from './pages/CandidatesVotingPage.jsx';
+import CandidatesPage from './pages/CandidatesPage.jsx';
+import CastVotePage from './pages/CastVotePage.jsx';
+import MyVotePage from './pages/MyVotePage.jsx';
 import VoterRegistrationPage from './pages/VoterRegistrationPage.jsx';
 import ElectionResultsPage from './pages/ElectionResultsPage.jsx';
 import AuditHistoryPage from './pages/AuditHistoryPage.jsx';
@@ -20,19 +22,23 @@ import {
   ChartNoAxesCombined,
   History,
   Settings,
-  Home
+  Home,
+  CheckSquare,
+  FileBadge
 } from 'lucide-react';
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'Home', headerTitle: 'International Voting System', icon: Home },
+  { id: 'home', label: 'Home', headerTitle: 'International Governance Voting System', icon: Home },
   { id: 'overview', label: 'Overview', headerTitle: 'Election Overview', icon: LayoutDashboard },
-  { id: 'elections', label: 'Elections', headerTitle: 'Election Management', icon: Vote },
-  { id: 'candidates', label: 'Candidates & Voting', headerTitle: 'Candidate Directory & Ballot Portal', icon: Users },
-  { id: 'kyc', label: 'Voter Registration', headerTitle: 'Voter Identity Verification', icon: UserCheck },
-  { id: 'results', label: 'Election Results', headerTitle: 'Official Election Results', icon: ChartNoAxesCombined },
+  { id: 'elections', label: 'Elections', headerTitle: 'Elections', icon: Vote },
+  { id: 'candidates', label: 'Candidates', headerTitle: 'Candidates', icon: Users },
+  { id: 'kyc', label: 'Voter Registration', headerTitle: 'Voter Registration', icon: UserCheck },
+  { id: 'vote', label: 'Cast Your Vote', headerTitle: 'Cast Your Vote', icon: CheckSquare },
+  { id: 'myvote', label: 'My Vote', headerTitle: 'My Vote', icon: FileBadge },
+  { id: 'results', label: 'Results', headerTitle: 'Official Election Results', icon: ChartNoAxesCombined },
   { id: 'audit', label: 'Audit History', headerTitle: 'Blockchain Audit Records', icon: History },
-  { id: 'admin', label: 'Admin Console', headerTitle: 'Institutional Administration', icon: ShieldCheck },
-  { id: 'settings', label: 'Settings', headerTitle: 'Application Settings', icon: Settings }
+  { id: 'admin', label: 'Admin Console', headerTitle: 'Admin Console', icon: ShieldCheck },
+  { id: 'settings', label: 'Settings', headerTitle: 'Settings', icon: Settings }
 ];
 
 function getElectionStatusInfo(e, nowTs) {
@@ -111,6 +117,9 @@ export default function App() {
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [reviewVoteOpen, setReviewVoteOpen] = useState(false);
   const [voteReceipt, setVoteReceipt] = useState(null);
+  const [voteTxHash, setVoteTxHash] = useState('');
+  const [voteTxStatus, setVoteTxStatus] = useState('');
+  const [voteTxError, setVoteTxError] = useState('');
 
   // Admin Forms
   const [newElectionName, setNewElectionName] = useState('');
@@ -528,106 +537,204 @@ export default function App() {
     }
   }, [contract, readContract, account, chainId]);
 
-  // Listen to On-Chain Events with Deduplication
+  // Listen to On-Chain Events + Hydrate Recent Historical Logs with Deduplication
   useEffect(() => {
     const activeContract = (contract && chainId === SEPOLIA_CHAIN_ID) ? contract : readContract;
     if (!activeContract) return;
 
+    let cancelled = false;
     const seenTxHashes = new Set();
 
-    const addEventLog = (name, data, eventPayload) => {
-      const txHash = eventPayload?.log?.transactionHash || eventPayload?.transactionHash;
+    const formatEventMessage = (name, args) => {
+      switch (name) {
+        case 'electioncreated':
+          return `Election #${args[0]} ("${args[1]}") created on Sepolia`;
+        case 'electionstart':
+          return `Election #${args[0]} voting opened until ${new Date(Number(args[1]) * 1000).toLocaleTimeString()}`;
+        case 'electionpaused':
+          return `Election #${args[0]} paused by Administrator`;
+        case 'electionresumed':
+          return `Election #${args[0]} resumed; closes at ${new Date(Number(args[1]) * 1000).toLocaleTimeString()}`;
+        case 'electioncancelled':
+          return `Election #${args[0]} permanently cancelled`;
+        case 'electionextended':
+          return `Election #${args[0]} extended by ${args[1]} mins`;
+        case 'candidateadded':
+          return `Candidate #${args[1]} (${args[2]} — ${args[3]}) added to Election #${args[0]}`;
+        case 'candidatewithdraw':
+          return `Candidate #${args[1]} withdrawn from Election #${args[0]}`;
+        case 'kycStep1Submitted':
+          return `Step 1 KYC (${args[3]}, Score ${args[4]}/100) submitted by ${String(args[0]).slice(0, 6)}...${String(args[0]).slice(-4)}`;
+        case 'kycStep2Approved':
+          return `Step 2 KYC approved for ${String(args[0]).slice(0, 6)}...${String(args[0]).slice(-4)}`;
+        case 'kycRejected':
+          return `KYC rejected for ${String(args[0]).slice(0, 6)}...${String(args[0]).slice(-4)}: ${args[2]}`;
+        case 'voterregistered':
+          return `Voter registered: ${String(args[0]).slice(0, 6)}...${String(args[0]).slice(-4)}`;
+        case 'evtissued':
+          return `1 EVT voting token issued to ${String(args[1]).slice(0, 6)}...${String(args[1]).slice(-4)}`;
+        case 'evtburned':
+          return `1 EVT token burned by ${String(args[1]).slice(0, 6)}...${String(args[1]).slice(-4)} (Election #${args[0]})`;
+        case 'votecasted':
+          return `Ballot cast for Candidate #${args[2]} by ${String(args[1]).slice(0, 6)}...${String(args[1]).slice(-4)}`;
+        case 'declaredwinner':
+          return `Official results certified for Election #${args[0]} (${args[1]} winner(s))`;
+        default:
+          return `${name} event recorded`;
+      }
+    };
+
+    const addEventLog = (name, data, eventPayload, extra = {}) => {
+      const txHash = eventPayload?.log?.transactionHash || eventPayload?.transactionHash || '';
       const logIdx = eventPayload?.log?.index ?? eventPayload?.index ?? '';
+      const blockNumber = eventPayload?.log?.blockNumber ?? eventPayload?.blockNumber ?? null;
       const uniqueKey = txHash ? `${txHash}-${logIdx}` : `${name}-${data}-${Math.floor(Date.now() / 3000)}`;
 
       if (seenTxHashes.has(uniqueKey)) return;
       seenTxHashes.add(uniqueKey);
 
       setEventLogs((prev) => {
-        if (prev.length > 0 && prev[0].name === name && prev[0].data === data) return prev;
+        if (prev.some((p) => p.id === uniqueKey)) return prev;
         return [
           {
             id: uniqueKey,
-            txHash: txHash || '',
+            txHash,
+            blockNumber,
             name,
             data,
-            time: new Date().toLocaleTimeString()
+            time: new Date().toLocaleTimeString(),
+            ...extra
           },
-          ...prev.slice(0, 29)
-        ];
+          ...prev
+        ].slice(0, 50);
       });
     };
 
+    const loadHistoricalEvents = async () => {
+      try {
+        const rpcProvider = activeContract.runner?.provider;
+        if (!rpcProvider) return;
+        const latestBlock = await rpcProvider.getBlockNumber();
+        const fromBlock = Math.max(0, latestBlock - 40000);
+        const logs = await activeContract.queryFilter('*', fromBlock, latestBlock).catch(async () => {
+          const fallbackFrom = Math.max(0, latestBlock - 5000);
+          return activeContract.queryFilter('*', fallbackFrom, latestBlock);
+        });
+        if (cancelled || !Array.isArray(logs)) return;
+
+        const parsed = logs
+          .map((log) => {
+            const name = log.fragment?.name || log.eventName;
+            if (!name) return null;
+            const args = log.args || [];
+            const uniqueKey = `${log.transactionHash}-${log.index}`;
+            seenTxHashes.add(uniqueKey);
+            return {
+              id: uniqueKey,
+              txHash: log.transactionHash,
+              blockNumber: log.blockNumber,
+              logIndex: log.index,
+              name,
+              data: formatEventMessage(name, args),
+              time: `Block #${log.blockNumber}`,
+              electionId: args[0] !== undefined ? Number(args[0]) : undefined,
+              voter: name === 'votecasted' ? String(args[1] || '') : undefined
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => (b.blockNumber - a.blockNumber) || (b.logIndex - a.logIndex))
+          .slice(0, 50);
+
+        if (parsed.length > 0) {
+          setEventLogs((prev) => {
+            const existingIds = new Set(prev.map((p) => p.id));
+            const merged = [...prev, ...parsed.filter((p) => !existingIds.has(p.id))];
+            return merged
+              .sort((a, b) => ((b.blockNumber || 0) - (a.blockNumber || 0)))
+              .slice(0, 50);
+          });
+        }
+      } catch (err) {
+        console.warn('Historical event log sync skipped:', err);
+      }
+    };
+
+    loadHistoricalEvents();
+
     try {
       activeContract.on('electioncreated', (electionid, name, event) => {
-        addEventLog('electioncreated', `Election #${electionid} ("${name}") created on Sepolia`, event);
+        addEventLog('electioncreated', formatEventMessage('electioncreated', [electionid, name]), event);
         fetchGlobalData();
       });
       activeContract.on('electionstart', (electionid, endtime, event) => {
-        addEventLog('electionstart', `Election #${electionid} voting opened until ${new Date(Number(endtime) * 1000).toLocaleTimeString()}`, event);
+        addEventLog('electionstart', formatEventMessage('electionstart', [electionid, endtime]), event);
         fetchElectionDetails(Number(electionid));
         fetchGlobalData();
       });
       activeContract.on('electionpaused', (electionid, event) => {
-        addEventLog('electionpaused', `Election #${electionid} paused by Administrator`, event);
+        addEventLog('electionpaused', formatEventMessage('electionpaused', [electionid]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('electionresumed', (electionid, newEndtime, event) => {
-        addEventLog('electionresumed', `Election #${electionid} resumed; closes at ${new Date(Number(newEndtime) * 1000).toLocaleTimeString()}`, event);
+        addEventLog('electionresumed', formatEventMessage('electionresumed', [electionid, newEndtime]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('electioncancelled', (electionid, event) => {
-        addEventLog('electioncancelled', `Election #${electionid} permanently cancelled`, event);
+        addEventLog('electioncancelled', formatEventMessage('electioncancelled', [electionid]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('electionextended', (electionid, additionalMinutes, newEndtime, event) => {
-        addEventLog('electionextended', `Election #${electionid} extended by ${additionalMinutes} mins`, event);
+        addEventLog('electionextended', formatEventMessage('electionextended', [electionid, additionalMinutes, newEndtime]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('candidateadded', (electionid, candidateid, name, party, age, candidateAddress, event) => {
-        addEventLog('candidateadded', `Candidate #${candidateid} (${name} — ${party}) added to Election #${electionid}`, event);
+        addEventLog('candidateadded', formatEventMessage('candidateadded', [electionid, candidateid, name, party, age, candidateAddress]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('candidatewithdraw', (electionid, candidateid, event) => {
-        addEventLog('candidatewithdraw', `Candidate #${candidateid} withdrawn from Election #${electionid}`, event);
+        addEventLog('candidatewithdraw', formatEventMessage('candidatewithdraw', [electionid, candidateid]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('kycStep1Submitted', (voter, idHash, docHash, docType, score, event) => {
-        addEventLog('kycStep1Submitted', `Step 1 KYC (${docType}, Score ${score}/100) submitted by ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        addEventLog('kycStep1Submitted', formatEventMessage('kycStep1Submitted', [voter, idHash, docHash, docType, score]), event);
         fetchGlobalData();
       });
       activeContract.on('kycStep2Approved', (voter, verifierAddr, idHash, event) => {
-        addEventLog('kycStep2Approved', `Step 2 KYC approved for ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        addEventLog('kycStep2Approved', formatEventMessage('kycStep2Approved', [voter, verifierAddr, idHash]), event);
         fetchGlobalData();
       });
       activeContract.on('kycRejected', (voter, verifierAddr, reason, event) => {
-        addEventLog('kycRejected', `KYC rejected for ${voter.slice(0, 6)}...${voter.slice(-4)}: ${reason}`, event);
+        addEventLog('kycRejected', formatEventMessage('kycRejected', [voter, verifierAddr, reason]), event);
         fetchGlobalData();
       });
       activeContract.on('voterregistered', (voter, hashidentity, event) => {
-        addEventLog('voterregistered', `Voter registered: ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        addEventLog('voterregistered', formatEventMessage('voterregistered', [voter, hashidentity]), event);
         fetchGlobalData();
       });
       activeContract.on('evtissued', (electionid, voter, event) => {
-        addEventLog('evtissued', `1 EVT voting token issued to ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        addEventLog('evtissued', formatEventMessage('evtissued', [electionid, voter]), event);
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('votecasted', (electionid, voter, candidateid, event) => {
-        addEventLog('votecasted', `Ballot cast for Candidate #${candidateid} by ${voter.slice(0, 6)}...${voter.slice(-4)}`, event);
+        addEventLog('votecasted', formatEventMessage('votecasted', [electionid, voter, candidateid]), event, {
+          electionId: Number(electionid),
+          voter: String(voter)
+        });
         fetchElectionDetails(Number(electionid));
       });
       activeContract.on('declaredwinner', (electionid, totalwinners, event) => {
-        addEventLog('declaredwinner', `Official results certified for Election #${electionid} (${totalwinners} winner(s))`, event);
+        addEventLog('declaredwinner', formatEventMessage('declaredwinner', [electionid, totalwinners]), event);
         fetchElectionDetails(Number(electionid));
       });
 
       return () => {
+        cancelled = true;
         activeContract.removeAllListeners();
       };
     } catch (err) {
       console.warn('Event listener error:', err);
     }
-  }, [contract, readContract, fetchGlobalData, fetchElectionDetails]);
+  }, [contract, readContract, chainId, fetchGlobalData, fetchElectionDetails]);
 
   useEffect(() => {
     fetchGlobalData();
@@ -641,19 +748,20 @@ export default function App() {
   }, [selectedElectionId, fetchElectionDetails]);
 
   // Unified Transaction Handler
-  const handleTx = async (actionName, txPromise, onSuccessCallback) => {
+  const handleTx = async (actionName, txPromise, onSuccessCallback, onSubmitted) => {
     if (!account) {
       showNotification('error', 'Please connect your MetaMask wallet first.');
-      return;
+      return { ok: false, reason: 'Wallet not connected' };
     }
     if (!contract || chainId !== SEPOLIA_CHAIN_ID) {
       showNotification('warning', 'Please switch your wallet to Sepolia Testnet first.');
       await switchToSepolia();
-      return;
+      return { ok: false, reason: 'Wrong network' };
     }
     try {
       setActionLoading(actionName);
       const tx = await txPromise;
+      if (onSubmitted) onSubmitted(tx);
       showNotification('info', `Transaction dispatched (${tx.hash.slice(0, 10)}...). Awaiting Sepolia confirmation...`);
       const receipt = await tx.wait();
       showNotification('success', `${actionName} confirmed in block #${receipt.blockNumber}.`);
@@ -671,9 +779,11 @@ export default function App() {
         else reason = err.message;
       }
       showNotification('error', `Transaction Failed: ${reason}`);
+      return { ok: false, reason };
     } finally {
       setActionLoading('');
     }
+    return { ok: true };
   };
 
   // ADMIN HANDLERS
@@ -725,8 +835,8 @@ export default function App() {
     );
   };
 
-  const handleWithdrawCandidate = () => {
-    const id = parseInt(withdrawCandidateId, 10);
+  const handleWithdrawCandidate = (candidateIdOverride) => {
+    const id = parseInt(candidateIdOverride ?? withdrawCandidateId, 10);
     if (!id || id <= 0) return showNotification('error', 'Enter a valid numeric candidate ID.');
     handleTx('Withdraw Candidate', contract.withdrawcandidate(selectedElectionId, id), () => setWithdrawCandidateId(''));
   };
@@ -754,7 +864,6 @@ export default function App() {
 
   const handleCancelElection = () => {
     if (selectedElectionId <= 0) return showNotification('error', 'Select an election session first.');
-    if (!window.confirm('Are you sure you want to permanently cancel this election?')) return;
     handleTx('Cancel Election Session', contract.cancelelection(selectedElectionId));
   };
 
@@ -779,18 +888,22 @@ export default function App() {
     handleTx('Claim EVT Voting Token', contract.claimEVT(selectedElectionId));
   };
 
-  const handleConfirmVoteSubmit = () => {
+  const handleConfirmVoteSubmit = async () => {
     if (!selectedCandidate) return;
     if (selectedElectionId <= 0) return showNotification('error', 'No active election selected.');
     if (!isRegisteredVoter || kycStatus !== 2) {
       setReviewVoteOpen(false);
       return showNotification('error', 'Voting Restricted: Complete Two-Step Identity Verification first.');
     }
-    handleTx(
+    setReviewVoteOpen(false);
+    setVoteTxStatus('pending');
+    setVoteTxHash('');
+    setVoteTxError('');
+    const result = await handleTx(
       `Cast Ballot for ${selectedCandidate.name}`,
       contract.vote(selectedElectionId, selectedCandidate.id),
       (receipt, tx) => {
-        setReviewVoteOpen(false);
+        setVoteTxStatus('success');
         setVoteReceipt({
           electionId: selectedElectionId,
           electionName: electionData?.name,
@@ -801,8 +914,15 @@ export default function App() {
           timestamp: new Date().toLocaleString()
         });
         setSelectedCandidate(null);
+      },
+      (tx) => {
+        setVoteTxHash(tx.hash);
       }
     );
+    if (!result?.ok) {
+      setVoteTxStatus('error');
+      setVoteTxError(result?.reason || 'Transaction rejected or reverted.');
+    }
   };
 
   // Derived Election Metrics
@@ -864,7 +984,9 @@ export default function App() {
       statusMsg={statusMsg}
       onDismissNotification={() => setStatusMsg({ type: '', text: '' })}
     >
-      {activePage === 'home' && <HomePage onNavigate={navigateTo} />}
+      {activePage === 'home' && (
+        <HomePage onNavigate={navigateTo} onConnectWallet={connectWallet} account={account} />
+      )}
 
       {activePage === 'overview' && (
         <OverviewPage
@@ -890,6 +1012,7 @@ export default function App() {
           actionLoading={actionLoading}
           onClaimEvt={handleClaimEvt}
           onNavigate={navigateTo}
+          onConnectWallet={connectWallet}
           isRunning={isRunning}
           isPaused={isPaused}
           isCancelled={isCancelled}
@@ -912,8 +1035,24 @@ export default function App() {
       )}
 
       {activePage === 'candidates' && (
-        <CandidatesVotingPage
+        <CandidatesPage
+          electionData={electionData}
+          currentStatusInfo={currentStatusInfo}
+          candidatesList={candidatesList}
+          allElections={allElections}
+          selectedElectionId={selectedElectionId}
+          onSelectElectionId={setSelectedElectionId}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {activePage === 'vote' && (
+        <CastVotePage
           account={account}
+          chainId={chainId}
+          allElections={allElections}
+          selectedElectionId={selectedElectionId}
+          onSelectElectionId={setSelectedElectionId}
           electionData={electionData}
           currentStatusInfo={currentStatusInfo}
           candidatesList={candidatesList}
@@ -922,15 +1061,42 @@ export default function App() {
           isRegisteredVoter={isRegisteredVoter}
           kycStatus={kycStatus}
           isRunning={isRunning}
+          minutesLeft={minutesLeft}
+          secondsLeft={secondsLeft}
           selectedCandidate={selectedCandidate}
           setSelectedCandidate={setSelectedCandidate}
           reviewVoteOpen={reviewVoteOpen}
           setReviewVoteOpen={setReviewVoteOpen}
           voteReceipt={voteReceipt}
           setVoteReceipt={setVoteReceipt}
+          voteTxHash={voteTxHash}
+          voteTxStatus={voteTxStatus}
+          voteTxError={voteTxError}
+          setVoteTxStatus={setVoteTxStatus}
           actionLoading={actionLoading}
           onClaimEvt={handleClaimEvt}
           onConfirmVoteSubmit={handleConfirmVoteSubmit}
+          onConnectWallet={connectWallet}
+          onSwitchSepolia={async () => {
+            const ok = await switchToSepolia();
+            if (ok) await connectWallet();
+          }}
+          onNavigate={navigateTo}
+        />
+      )}
+
+      {activePage === 'myvote' && (
+        <MyVotePage
+          account={account}
+          isRegisteredVoter={isRegisteredVoter}
+          kycStatus={kycStatus}
+          voterEvtBalance={voterEvtBalance}
+          userHasVoted={userHasVoted}
+          electionData={electionData}
+          currentStatusInfo={currentStatusInfo}
+          voteReceipt={voteReceipt}
+          eventLogs={eventLogs}
+          onConnectWallet={connectWallet}
           onNavigate={navigateTo}
         />
       )}
@@ -974,7 +1140,12 @@ export default function App() {
         <AdminConsolePage
           isAdmin={isAdmin}
           electionCount={electionCount}
+          allElections={allElections}
+          selectedElectionId={selectedElectionId}
+          onSelectElectionId={setSelectedElectionId}
           electionData={electionData}
+          currentStatusInfo={currentStatusInfo}
+          candidatesList={candidatesList}
           isEnded={isEnded}
           actionLoading={actionLoading}
           newElectionName={newElectionName}

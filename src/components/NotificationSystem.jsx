@@ -8,18 +8,18 @@ export default function NotificationSystem({ statusMsg, darkTheme, onDismiss }) 
     statusMsg.type === 'error'
       ? darkTheme
         ? 'bg-red-950/70 border-red-500/40 text-red-200'
-        : 'bg-red-50 border-red-200 text-[#C74B50]'
+        : 'bg-red-50 border-red-200 text-[#C74646]'
       : statusMsg.type === 'success'
       ? darkTheme
         ? 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
-        : 'bg-emerald-50 border-emerald-200 text-[#18865B]'
+        : 'bg-emerald-50 border-emerald-200 text-[#198754]'
       : statusMsg.type === 'warning'
       ? darkTheme
         ? 'bg-amber-950/70 border-amber-500/40 text-amber-200'
-        : 'bg-amber-50 border-amber-200 text-[#C58A27]'
+        : 'bg-amber-50 border-amber-200 text-[#D69E36]'
       : darkTheme
-      ? 'bg-[#12243A] border-slate-600/40 text-slate-200'
-      : 'bg-white border-[#E3E8EF] text-[#12243A]';
+      ? 'bg-[#14243A] border-slate-600/40 text-slate-200'
+      : 'bg-white border-[#E3E8EF] text-[#14243A]';
 
   return (
     <div className={`px-4 py-2.5 rounded-lg border flex items-center justify-between text-xs font-semibold shadow-sm ${toneClass}`}>

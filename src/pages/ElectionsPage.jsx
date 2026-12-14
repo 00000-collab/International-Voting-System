@@ -35,15 +35,15 @@ export default function ElectionsPage({
     {
       key: 'id',
       label: 'ID',
-      render: (el) => <span className="font-mono font-bold text-[#315EAB]">#{el.id}</span>
+      render: (el) => <span className="font-mono font-bold text-[#17847C]">#{el.id}</span>
     },
     {
       key: 'name',
       label: 'Election Title',
       render: (el) => (
         <div>
-          <div className="font-bold text-[#12243A]">{el.name}</div>
-          <div className="text-[11px] text-[#667085]">On-chain Sepolia ballot session</div>
+          <div className="font-bold text-[#14243A]">{el.name}</div>
+          <div className="text-[11px] text-[#718096]">On-chain Sepolia ballot session</div>
         </div>
       )
     },
@@ -59,7 +59,7 @@ export default function ElectionsPage({
       key: 'candidates',
       label: 'Candidates',
       render: (el) => (
-        <span className="font-semibold tabular-nums text-[#182536]">
+        <span className="font-semibold tabular-nums text-[#182638]">
           {el.activecandidates} / {el.totalcandidates}
         </span>
       )
@@ -68,7 +68,7 @@ export default function ElectionsPage({
       key: 'schedule',
       label: 'Schedule',
       render: (el) => (
-        <span className="text-[11px] font-mono text-[#667085]">
+        <span className="text-[11px] font-mono text-[#718096]">
           {el.starttime === 0 ? 'Awaiting Start' : new Date(el.endtime * 1000).toLocaleString()}
         </span>
       )
@@ -81,7 +81,7 @@ export default function ElectionsPage({
           <button
             type="button"
             onClick={() => setDetailElection(el)}
-            className="btn-secondary px-2.5 py-1 rounded-md text-[11px] cursor-pointer"
+            className="btn-secondary px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap cursor-pointer"
           >
             Details
           </button>
@@ -89,11 +89,11 @@ export default function ElectionsPage({
             type="button"
             onClick={() => {
               onSelectElectionId(el.id);
-              onNavigate('candidates');
+              onNavigate('vote');
             }}
-            className="btn-primary px-2.5 py-1 rounded-md text-[11px] cursor-pointer"
+            className="btn-primary px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap cursor-pointer"
           >
-            Open Ballot
+            Cast Vote
           </button>
         </div>
       )
@@ -122,7 +122,7 @@ export default function ElectionsPage({
       {/* Search & Status Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#718096] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search elections by title or ID..."
@@ -151,24 +151,24 @@ export default function ElectionsPage({
 
       {/* Dedicated Election Detail Panel */}
       {detailElection && (
-        <div className="gov-card p-5 space-y-3 border-l-4 border-l-[#315EAB]">
+        <div className="gov-card p-5 space-y-3 border-l-4 border-l-[#17847C]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-[11px] font-mono font-bold text-[#315EAB]">ELECTION DETAIL • #{detailElection.id}</div>
-              <h3 className="text-base font-bold text-[#12243A]">{detailElection.name}</h3>
+              <div className="text-[11px] font-mono font-bold text-[#17847C]">ELECTION DETAIL • #{detailElection.id}</div>
+              <h3 className="text-base font-bold text-[#14243A]">{detailElection.name}</h3>
             </div>
             <button
               type="button"
               onClick={() => setDetailElection(null)}
-              className="p-1 text-[#667085] hover:text-[#12243A] cursor-pointer"
+              className="p-1 text-[#718096] hover:text-[#14243A] cursor-pointer"
               aria-label="Close details"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 rounded-lg bg-[#F4F6FA] border border-[#E3E8EF]">
-              <div className="text-[10px] uppercase font-bold text-[#667085]">Status</div>
+            <div className="p-3 rounded-lg bg-[#F5F6F8] border border-[#E3E8EF]">
+              <div className="text-[10px] uppercase font-bold text-[#718096]">Status</div>
               <div className="mt-1">
                 <StatusBadge
                   label={getElectionStatusInfo(detailElection, nowTimestamp).label}
@@ -176,21 +176,21 @@ export default function ElectionsPage({
                 />
               </div>
             </div>
-            <div className="p-3 rounded-lg bg-[#F4F6FA] border border-[#E3E8EF]">
-              <div className="text-[10px] uppercase font-bold text-[#667085]">Candidates</div>
-              <div className="mt-1 font-bold text-[#12243A]">
+            <div className="p-3 rounded-lg bg-[#F5F6F8] border border-[#E3E8EF]">
+              <div className="text-[10px] uppercase font-bold text-[#718096]">Candidates</div>
+              <div className="mt-1 font-bold text-[#14243A]">
                 {detailElection.activecandidates} Active / {detailElection.totalcandidates} Total
               </div>
             </div>
-            <div className="p-3 rounded-lg bg-[#F4F6FA] border border-[#E3E8EF]">
-              <div className="text-[10px] uppercase font-bold text-[#667085]">Start Time</div>
-              <div className="mt-1 font-mono text-[11px] text-[#182536]">
+            <div className="p-3 rounded-lg bg-[#F5F6F8] border border-[#E3E8EF]">
+              <div className="text-[10px] uppercase font-bold text-[#718096]">Start Time</div>
+              <div className="mt-1 font-mono text-[11px] text-[#182638]">
                 {detailElection.starttime > 0 ? new Date(detailElection.starttime * 1000).toLocaleString() : 'Not Started'}
               </div>
             </div>
-            <div className="p-3 rounded-lg bg-[#F4F6FA] border border-[#E3E8EF]">
-              <div className="text-[10px] uppercase font-bold text-[#667085]">End Time</div>
-              <div className="mt-1 font-mono text-[11px] text-[#182536]">
+            <div className="p-3 rounded-lg bg-[#F5F6F8] border border-[#E3E8EF]">
+              <div className="text-[10px] uppercase font-bold text-[#718096]">End Time</div>
+              <div className="mt-1 font-mono text-[11px] text-[#182638]">
                 {detailElection.endtime > 0 ? new Date(detailElection.endtime * 1000).toLocaleString() : 'Pending Start'}
               </div>
             </div>
@@ -200,12 +200,12 @@ export default function ElectionsPage({
               type="button"
               onClick={() => {
                 onSelectElectionId(detailElection.id);
-                onNavigate('candidates');
+                onNavigate('vote');
               }}
               className="btn-primary px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 cursor-pointer"
             >
               <Vote className="w-3.5 h-3.5" />
-              <span>Go to Ballot Portal</span>
+              <span>Cast Your Vote</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button

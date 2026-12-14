@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, X, PanelLeftClose, PanelLeftOpen, ExternalLink } from 'lucide-react';
+import { Scale, X, PanelLeftClose, PanelLeftOpen, ExternalLink } from 'lucide-react';
 import { CONTRACT_ADDRESS, SEPOLIA_CHAIN_ID } from '../contracts/contractConfig.js';
 
 export default function Sidebar({
@@ -13,26 +13,28 @@ export default function Sidebar({
   isAdmin,
   kycStatus
 }) {
-  const visibleItems = navItems.filter((item) => item.id !== 'admin' || isAdmin);
+  const visibleItems = navItems.filter((item) => {
+    if (item.id === 'admin' && !isAdmin) return false;
+    return true;
+  });
 
   const renderNavContent = (isCollapsed = false) => (
     <div className="flex flex-col justify-between h-full">
       <div>
-        {/* Brand Header */}
         <div className={`h-16 px-4 border-b border-white/10 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
           <button
             type="button"
-            onClick={() => onSelectPage('overview')}
+            onClick={() => onSelectPage('home')}
             className="flex items-center space-x-2.5 text-left cursor-pointer min-w-0"
-            title="International Voting System"
+            title="International Governance Voting System"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#315EAB] flex items-center justify-center flex-shrink-0">
-              <Globe className="w-4 h-4 text-white" />
+            <div className="w-8 h-8 rounded-lg bg-[#17847C] flex items-center justify-center flex-shrink-0 border border-[#D5B875]/40">
+              <Scale className="w-4 h-4 text-white" />
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white truncate">International Voting</div>
-                <div className="text-[10px] text-slate-400 truncate">Governance Suite</div>
+                <div className="text-xs font-bold text-white truncate">International Governance</div>
+                <div className="text-[10px] text-[#D5B875] truncate">Voting System</div>
               </div>
             )}
           </button>
@@ -73,8 +75,7 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* Navigation Links */}
-        <nav className="p-2.5 space-y-1">
+        <nav className="p-2.5 space-y-0.5">
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = activePage === item.id;
@@ -89,7 +90,7 @@ export default function Sidebar({
                 }}
                 className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'bg-[#315EAB] text-white shadow-sm'
+                    ? 'bg-[#17847C] text-white shadow-sm'
                     : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -98,7 +99,7 @@ export default function Sidebar({
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!isCollapsed && item.id === 'kyc' && kycStatus === 1 && (
-                  <span className="w-2 h-2 rounded-full bg-[#C58A27] flex-shrink-0" title="Pending Verifier Review" />
+                  <span className="w-2 h-2 rounded-full bg-[#D5B875] flex-shrink-0" title="Pending Verifier Review" />
                 )}
               </button>
             );
@@ -106,7 +107,6 @@ export default function Sidebar({
         </nav>
       </div>
 
-      {/* Sidebar Footer */}
       {!isCollapsed ? (
         <div className="p-3.5 border-t border-white/10 text-[11px] text-slate-300 space-y-1.5">
           <div className="flex items-center justify-between">
@@ -118,7 +118,7 @@ export default function Sidebar({
             href={`https://sepolia.etherscan.io/address/${CONTRACT_ADDRESS}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center space-x-1 text-[#4778C7] hover:underline font-medium"
+            className="inline-flex items-center space-x-1 text-[#D5B875] hover:underline font-medium"
           >
             <span>Etherscan Contract</span>
             <ExternalLink className="w-3 h-3" />
@@ -142,20 +142,18 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col flex-shrink-0 bg-[#12243A] text-white border-r border-white/10 transition-all duration-200 ${
+        className={`hidden lg:flex flex-col flex-shrink-0 bg-[#14243A] text-white border-r border-white/10 transition-all duration-200 ${
           collapsed ? 'w-[68px]' : 'w-[244px]'
         }`}
       >
         {renderNavContent(collapsed)}
       </aside>
 
-      {/* Mobile / Tablet Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-[#12243A]/60 backdrop-blur-xs" onClick={onCloseMobile} />
-          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#12243A] text-white h-full shadow-2xl">
+          <div className="fixed inset-0 bg-[#14243A]/60" onClick={onCloseMobile} />
+          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#14243A] text-white h-full shadow-2xl">
             {renderNavContent(false)}
           </aside>
         </div>

@@ -6,8 +6,8 @@ export default function VoterRegistrationPage(props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Voter Identity Verification"
-        description="Two-step KYC workflow: Step 1 document OCR & authenticity scan, followed by Step 2 Authorized Verifier approval."
+        title="Voter Registration"
+        description="Existing two-step identity process: document submission, then authorized verifier approval. Registration rules are unchanged."
       />
       <IdentityVerificationPortal {...props} />
     </div>

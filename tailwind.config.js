@@ -12,19 +12,22 @@ export default {
       },
       colors: {
         civic: {
-          navy: '#10243A',
-          navyLight: '#1B3654',
-          teal: '#147D78',
-          tealHover: '#0F625E',
-          gold: '#C5A45D',
-          bg: '#F4F6F9',
+          navy: '#14243A',
+          navy2: '#253F5B',
+          teal: '#17847C',
+          gold: '#D5B875',
+          bg: '#F5F6F8',
           surface: '#FFFFFF',
-          text: '#172B3A',
+          text: '#182638',
           muted: '#718096',
-          border: '#E2E8F0',
-          success: '#16845B',
-          error: '#D64545',
+          border: '#E3E8EF',
+          success: '#198754',
+          warning: '#D69E36',
+          error: '#C74646',
         }
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(20, 36, 58, 0.05), 0 8px 24px rgba(20, 36, 58, 0.04)',
       },
       keyframes: {
         fadeSlideIn: {
