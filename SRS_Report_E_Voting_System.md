@@ -1,27 +1,34 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
-## Project: Decentralized International E-Voting System (DApp)
+## International Governance Voting System (Decentralized Web3 Platform)
+
+**Document Version:** 2.0  
+**Last Updated:** December 14, 2026  
+**Target Network:** Ethereum Sepolia Testnet (Chain ID: `11155111`)  
+**Deployed Smart Contract:** `0x4D0e88dfCe7F7f774456eb5F3aAEf8A5A7b7AbF8`
 
 ---
 
 ## 1. Executive Summary & Project Overview
-The **Decentralized International E-Voting System** is an institutional-grade, blockchain-powered democratic governance platform deployed on the Ethereum Sepolia testnet. Traditional electronic voting architectures suffer from single-point-of-failure vulnerabilities, central database tampering, administrative coercion, and lack of verifiable transparency. 
 
-This platform eliminates central trust by encoding election rules directly into an immutable EVM smart contract (`internationalvotingsystem.sol`). It enforces a zero-trust, role-segregated architecture comprising:
-1. **Government/Electoral Administrator (Admin):** Manages election lifecycles and appoints trusted verifiers.
-2. **Authorized Independent Verifiers:** Cryptographically register voters using one-way identity hashing.
-3. **Verified Citizens (Voters):** Receive single-use, non-transferable Election Voting Tokens (EVT) and cast cryptographic ballots.
+The **International Governance Voting System** is an institutional-grade, decentralized democratic governance platform deployed on the Ethereum Sepolia testnet. Traditional electronic voting systems suffer from single-point-of-failure vulnerabilities, central database tampering, administrative coercion, and opaque tallying.
+
+This platform eliminates central trust by encoding election rules, candidate registration, two-step identity verification, ballot tokenomics, and winner certification directly into an immutable EVM smart contract (`InternationalVotingSystem.sol`). It enforces a zero-trust, role-segregated governance architecture comprising:
+
+1. **Electoral Administrator (`onlyadmin`):** Manages election lifecycles (create, start, pause, resume, extend, cancel), registers/withdraws candidates, authorizes/revokes verifiers, and issues EVT tokens.
+2. **Authorized Verifiers (`onlyverifier`):** Audit Step 1 citizen identity submissions and execute Step 2 on-chain approval (`approveKYC`) or rejection (`rejectKYC`).
+3. **Verified Citizens (Voters):** Complete Two-Step KYC verification (browser OCR + authenticity forensics + verifier approval), claim or receive a single non-transferable Election Voting Token (`EVT`), and cast one verifiable on-chain ballot.
 
 ---
 
-## 2. System Architecture & Tech Stack
+## 2. System Architecture & Technology Stack
 
 ```mermaid
 flowchart TD
-    subgraph ClientLayer ["Client & Interface Layer (Frontend)"]
-        UI["React 18 + Vite SPA"]
-        Tailwind["Tailwind CSS (FinTech Institutional UI)"]
-        Lucide["Lucide React Icons"]
-        EthersJS["ethers.js v6 (Web3 Provider & Signer)"]
+    subgraph ClientLayer ["Client & Interface Layer (Frontend SPA)"]
+        UI["React 18 + Vite 5 SPA (11 Pages)"]
+        Tailwind["Tailwind CSS v3 (Global Institutional Democracy UI)"]
+        OCR["Tesseract.js OCR & Image Forensics (kycVerifier.js)"]
+        EthersJS["ethers.js v6.13 (BrowserProvider + JsonRpcProvider)"]
     end
 
     subgraph WalletLayer ["Identity & Signer Layer"]
@@ -29,15 +36,15 @@ flowchart TD
     end
 
     subgraph BlockchainLayer ["Decentralized Backend (Ethereum Sepolia Testnet)"]
-        RPC["Publicnode / Infura Sepolia RPC Node"]
-        Contract["internationalvotingsystem.sol<br/>(Address: 0x0b7B...e027)"]
+        RPC["Sepolia RPC (ethereum-sepolia-rpc.publicnode.com)"]
+        Contract["internationalvotingsystem.sol<br/>(0x4D0e88dfCe7F7f774456eb5F3aAEf8A5A7b7AbF8)"]
         Storage["EVM State Storage & Mappings"]
-        EventLogs["EVM Event Logs / Bloom Filter"]
+        EventLogs["EVM Event Logs (queryFilter + Live Listeners)"]
     end
 
     UI --> EthersJS
+    UI --> OCR
     Tailwind --> UI
-    Lucide --> UI
     EthersJS <--> MM
     MM <--> RPC
     RPC <--> Contract
@@ -45,222 +52,143 @@ flowchart TD
     Contract --> EventLogs
 ```
 
-### 2.1 Frontend Stack & Tools
-- **Framework:** React 18 (Functional Components, Hooks: `useState`, `useEffect`, `useCallback`).
-- **Build Tool & Bundler:** Vite 5 (Lightning-fast HMR, optimized ESM production builds).
-- **Web3 Integration:** `ethers.js` (v6.13) for contract abstraction, JSON-RPC queries, ABI encoding, gas estimation, and transaction lifecycle monitoring.
-- **Styling Architecture:** Tailwind CSS v3 with custom CSS classes (`.gov-card`, `.btn-primary`, `.progress-ring__circle`) implementing an institutional FinTech aesthetic (Emerald `#059669` and clean Slate `#f8fafc`).
-- **Iconography:** `lucide-react` for clean micro-visual indicators.
-- **Visual Feedback:** `canvas-confetti` for celebratory triggers on successful ballot submission and election certification.
+### 2.1 Frontend Stack & Design System
+- **Framework:** React 18 (`useState`, `useEffect`, `useCallback`, `useMemo`) with hash-based routing (`#home`, `#overview`, `#elections`, `#candidates`, `#kyc`, `#vote`, `#myvote`, `#results`, `#audit`, `#admin`, `#settings`).
+- **Build Tool & Bundler:** Vite 5 (`vite.config.js`) with ESM production bundling (`dist/`).
+- **Web3 Integration:** `ethers.js` v6.13.4 (`BrowserProvider` for MetaMask signing, `JsonRpcProvider` with JSON-RPC batching for read-only Sepolia state synchronization).
+- **Identity & Document Forensics:** `tesseract.js` v7.0.0 + HTML5 Canvas pixel entropy/edge-sharpness analysis + binary header/EXIF photo-editor signature detection.
+- **Design Identity (Global Institutional Democracy):**
+  - Primary Institutional Navy: `#14243A` | Secondary Executive Blue: `#253F5B`
+  - Governance Teal: `#17847C` | Official Heritage Gold: `#D5B875`
+  - Light Surface: `#F5F6F8` / `#FFFFFF` | Dark Mode (`civic-dark`): `#0B1624` / `#14243A`
+  - Typography: `Inter` (UI) and `JetBrains Mono` (hashes, addresses, block numbers, counters).
 
-### 2.2 Backend & Smart Contract Stack
-In pure decentralized Web3 DApps, the blockchain replaces the traditional centralized backend (Node.js/Django/PHP + PostgreSQL/MySQL):
-- **Core Language:** Solidity `^0.8.0` (Native overflow/underflow protection).
-- **Execution Engine:** Ethereum Virtual Machine (EVM) on Sepolia Testnet (Chain ID: `11155111`).
-- **Compilation & Deployment Framework:** Hardhat Ignition (`@nomicfoundation/hardhat-ignition`).
-- **Contract Address:** `0x0b7B84172C379e76cB9AEdd519A9fdb01319e027`.
-- **Node Infrastructure:** Multi-endpoint fallback RPC (`https://ethereum-sepolia-rpc.publicnode.com` and `https://rpc.sepolia.org`).
-
----
-
-## 3. Core Roles & Access Control Mechanics
-
-The smart contract uses strict Solidity function modifiers to segregate powers so no single entity can rig an election:
-
-```
-+-------------------------------------------------------------------------------+
-|                             SYSTEM ACTORS & PERMISSIONS                       |
-+---------------------+---------------------------------------------------------+
-| Role                | On-Chain Permissions                                    |
-+---------------------+---------------------------------------------------------+
-| Admin (Deployer)    | 1. addverifier(address) / removeverifier(address)       |
-|                     | 2. createelcetion()                                     |
-|                     | 3. addcandidate(electionId, name)                       |
-|                     | 4. withdrawcandidate(electionId, candidateId)           |
-|                     | 5. issuevoterevt(electionId, voterAddress)              |
-|                     | 6. startelection(electionId)                            |
-+---------------------+---------------------------------------------------------+
-| Verifier            | 1. Registeredvoter(voterAddress, hashIdentity)          |
-+---------------------+---------------------------------------------------------+
-| Voter (Citizen)     | 1. vote(electionId, candidateId)                        |
-+---------------------+---------------------------------------------------------+
-| Public / Anyone     | 1. calculateWinner(electionId) (after endtime)          |
-|                     | 2. View candidates, timers, live votes, and logs        |
-+---------------------+---------------------------------------------------------+
-```
-
-### 3.1 Role 1: Administrator (`onlyadmin`)
-- Set automatically during contract deployment (`admin = msg.sender`).
-- Acts as the election commission coordinator.
-- **Limitation:** The Admin *cannot* register voters or cast votes on behalf of voters. The Admin *cannot* alter candidate votes.
-
-### 3.2 Role 2: Verifier (`onlyverifier`)
-- Independent verification agents authorized by Admin via `addverifier()`.
-- Responsible for KYC/Citizen identification before issuing voter credentials.
-- **Limitation:** Verifiers *cannot* issue EVT voting tokens and *cannot* create elections or start the countdown timer.
-
-### 3.3 Role 3: Registered Citizen (Voter)
-- Verified by an authorized verifier with a unique identity hash.
-- Holds exactly 1 non-transferable EVT token per election.
-- Casts a direct, self-signed ballot through their Web3 wallet.
+### 2.2 Smart Contract Stack
+- **Language & Compiler:** Solidity `^0.8.20` (`contracts/InternationalVotingSystem.sol`).
+- **Network:** Ethereum Sepolia Testnet (Chain ID: `11155111`).
+- **Contract Address:** `0x4D0e88dfCe7F7f774456eb5F3aAEf8A5A7b7AbF8`.
+- **Default Election Duration:** `Elcetionduration = 10 minutes` (extendable by admin up to `1440` minutes per call; paused time is automatically compensated on resume).
 
 ---
 
-## 4. End-to-End Operational Workflow (How Voting Works)
+## 3. Core Roles & Access Control Matrix
+
+| Role | Smart Contract Modifier / Guard | Authorized On-Chain Actions |
+| :--- | :--- | :--- |
+| **Electoral Administrator** | `onlyadmin` (`msg.sender == admin`) | `createelcetionWithDetails`, `createelcetion`, `addcandidateWithDetails`, `addcandidate`, `withdrawcandidate`, `addverifier`, `removeverifier`, `issuevoterevt`, `startelection`, `pauseelection`, `resumeelection`, `extendElectionDuration`, `cancelelection` |
+| **Authorized Verifier** | `onlyverifier` (`verifiers[msg.sender]`) | `approveKYC(_voter)`, `rejectKYC(_voter, _reason)`, `Registeredvoter(_voter, _hashidentity)` |
+| **Citizen / Voter** | Public / Verified (`KYCStatus.Verified`) | `submitKYC(...)` (Step 1), `claimEVT(_electionid)` (pre-start), `vote(_electionid, _candidateid)` (active window) |
+| **Public / Auditor** | View / Permissionless | `calculateWinner(_electionid)` (after `endtime`), read `election`, `candidates`, `winners`, `kycRecords`, and query Sepolia event logs |
+
+### Role Segregation Safeguards
+- The **Admin** cannot approve KYC, register voters directly without Step 1 KYC, cast votes on behalf of citizens, or alter existing vote counts.
+- **Verifiers** cannot create elections, add candidates, issue EVT tokens, or start/pause elections.
+- **Voters** hold at most `1` non-transferable `EVT` per election, which is atomically burned (`evtbalance = 0`) when `vote()` executes.
+
+---
+
+## 4. Functional Modules & Application Pages
+
+1. **Home (`#home` — `HomePage.jsx`):** Institutional landing page with governance overview, security and transparency pillars, 4-step participation guide, and direct `Connect Wallet` / `Explore Elections` actions.
+2. **Overview (`#overview` — `OverviewPage.jsx`):** Executive dashboard displaying election selector, user identity/role badges, 4 on-chain KPI cards (Total Elections, Active Elections, Verified Voters, Votes Cast), candidate vote distribution bars, and recent Sepolia activity.
+3. **Elections (`#elections` — `ElectionsPage.jsx`):** Searchable, filterable (`All`, `Upcoming`, `Active`, `Completed`) election table with paginated `DataTable`, inline election detail drawer, and direct links to ballot and results.
+4. **Candidates (`#candidates` — `CandidatesPage.jsx`):** Profile cards (`CandidateCard`) showing candidate name, party/affiliation, age, wallet address, active/withdrawn badge, and on-chain vote tally.
+5. **Voter Registration (`#kyc` — `VoterRegistrationPage.jsx` & `IdentityVerificationPortal.jsx`):**
+   - **Step 1 (Citizen):** Document type selection (`CNIC`, `Passport`, `Driving License`), input validation, resolution/aspect check, binary editor-tampering scan, pixel texture/edge forensics, and `Tesseract.js` OCR verification (`score >= 60` required). Submits `identityHash`, `documentHash`, `docType`, and `authenticityScore` via `submitKYC()`.
+   - **Step 2 (Verifier):** Pending KYC queue (`getPendingKycCount`, `pendingKycWallets`, `kycRecords`), manual wallet lookup, verifier attestation checkbox, and `approveKYC()` / `rejectKYC()`.
+6. **Cast Your Vote (`#vote` — `CastVotePage.jsx`):**
+   - Guided 8-point eligibility checklist (Wallet connected, Sepolia 11155111, Verified voter, Election loaded, Election active, `EVT == 1`, `hasvoted == false`, Active candidates available).
+   - Candidate selection -> `ConfirmationModal` ballot review -> MetaMask signature via `vote(electionId, candidateId)` -> `TransactionModal` pending/error/success tracking -> Confirmed on-chain receipt with Sepolia Etherscan link.
+7. **My Vote (`#myvote` — `MyVotePage.jsx`):** Displays voter registration, KYC status, EVT balance, `hasvoted` status, current session receipt, and historical `votecasted` transaction lookup (respecting contract ballot privacy).
+8. **Results (`#results` — `ElectionResultsPage.jsx`):** On-chain vote totals, certification status, official winner banner with multi-winner tie detection (`Official Certified Tie — Joint Winners`), zero-vote certification handling, and Admin `Certify Winner Now` trigger (`calculateWinner`).
+9. **Audit History (`#audit` — `AuditHistoryPage.jsx`):** Combines historical Sepolia `queryFilter` logs with live contract event listeners, deduplicated by `txHash-logIndex`, with event-type filtering, search, block number links, and Etherscan transaction links.
+10. **Admin Console (`#admin` — `AdminConsolePage.jsx`):** Role-gated workspace with election selector, lifecycle controls (Create, Start, Pause, Resume, Extend, Cancel via `ConfirmationModal`, Certify), candidate registration/withdrawal with quick-withdraw list, verifier authorization/revocation, and manual EVT issuance.
+11. **Settings (`#settings` — `SettingsPage.jsx`):** Light/Dark theme switcher, expanded/compact sidebar layout toggle, connected wallet summary, and Sepolia contract/RPC/administrator inspection.
+
+---
+
+## 5. End-to-End Voting & Verification Workflow
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Election Admin
-    actor Verifier as Independent Verifier
+    actor Admin as Electoral Admin
+    actor Verifier as Authorized Verifier
     actor Voter as Citizen (Voter)
+    participant OCR as Browser OCR & Forensics
     participant Contract as Smart Contract (Sepolia)
 
-    Admin->>Contract: createelcetion() [Increments electioncount]
-    Admin->>Contract: addcandidate(electionId, "Alice")
-    Admin->>Contract: addcandidate(electionId, "Bob")
-    Admin->>Contract: addverifier(verifierWalletAddress)
+    Admin->>Contract: createelcetionWithDetails("Election Name")
+    Admin->>Contract: addcandidateWithDetails(id, name, party, age, wallet)
+    Admin->>Contract: addverifier(verifierAddress)
 
-    Verifier->>Contract: Registeredvoter(voterWallet, keccak256(CNIC))
-    Note over Contract: usedidentity[hash] = true<br/>registeredvoters[voter] = true
+    Voter->>OCR: Upload CNIC / Passport / Driving License
+    OCR-->>Voter: Score >= 60 + identityHash + documentHash
+    Voter->>Contract: submitKYC(idHash, docHash, docType, score)
+    Verifier->>Contract: approveKYC(voterWallet)
+    Note over Contract: status = Verified<br/>registeredvoters[voter] = true
 
-    Admin->>Contract: issuevoterevt(electionId, voterWallet)
+    Voter->>Contract: claimEVT(electionId) [or Admin issuevoterevt]
     Note over Contract: evtbalance[electionId][voter] = 1
 
     Admin->>Contract: startelection(electionId)
-    Note over Contract: starttime = block.timestamp<br/>endtime = block.timestamp + 10 mins
+    Note over Contract: starttime = block.timestamp<br/>endtime = starttime + 10 mins
 
     Voter->>Contract: vote(electionId, candidateId)
-    Note over Contract: Verify: registered == true<br/>Verify: evtbalance == 1<br/>Verify: hasvoted == false<br/>Verify: block.timestamp < endtime<br/>Action: evtbalance = 0 (Burned)<br/>Action: hasvoted = true<br/>Action: candidate.votes++
+    Note over Contract: Burns 1 EVT, sets hasvoted = true,<br/>increments candidate.votes, emits votecasted
 
-    Note over Contract: 10 Minutes Elapse (block.timestamp >= endtime)
-
+    Note over Contract: block.timestamp >= endtime
     Admin->>Contract: calculateWinner(electionId)
-    Note over Contract: Scans highest votes<br/>Populates winners mapping<br/>resultdeclared = true
+    Note over Contract: Resolves highest votes & ties,<br/>sets resultdeclared = true
 ```
 
-### Step 1: Election Initialization
-1. Admin calls `createelcetion()`. The global variable `electioncount` increments (e.g. from 0 to 1).
-2. Admin registers candidates via `addcandidate(_electionid, _name)`. Each candidate receives an auto-incremented ID and is flagged `active = true`. Candidates can only be added before the election starts (`e.starttime == 0`).
-3. If a candidate drops out before election kickoff, Admin calls `withdrawcandidate()`, which sets `c.active = false` and decrements `activecandidates`.
+---
 
-### Step 2: Voter Verification & Cryptographic Hashing
-1. Citizen presents off-chain official identification (National ID card / CNIC / Passport number).
-2. Verifier submits citizen's Ethereum wallet address and identity string into the **Verifier Portal**.
-3. The frontend hashes the identity string via **Keccak-256**:
-   $$\text{hashIdentity} = \text{keccak256}(\text{identityString})$$
-4. Verifier executes `Registeredvoter(_voter, _hashidentity)`.
-5. The contract permanently writes:
-   - `registeredvoters[_voter] = true`
-   - `usedidentity[_hashidentity] = true`
-6. If someone tries to register the same National ID with a different wallet, transaction reverts with `"Already used"`.
+## 6. Security Architecture & Threat Mitigation
 
-### Step 3: EVT Token Issuance
-1. Admin verifies that the voter is registered in the system.
-2. Admin executes `issuevoterevt(_electionid, _voter)`.
-3. Contract sets `evtbalance[_electionid][_voter] = 1`.
-4. The voter is now funded with exactly 1 ballot token for that specific election session.
-
-### Step 4: Election Kickoff & Precision 10-Minute Window
-1. Admin triggers `startelection(_electionid)`.
-2. Contract requires at least one active candidate (`e.activecandidates > 0`).
-3. Contract locks the timestamps:
-   - `e.starttime = block.timestamp;`
-   - `e.endtime = block.timestamp + 10 minutes;`
-4. The frontend detects `starttime > 0` and launches the **SVG Circular Countdown Timer** with a 600-second live bar.
-
-### Step 5: Ballot Casting & EVT Token Burn
-1. Citizen connects their registered MetaMask wallet.
-2. Citizen reviews the Candidate Roster and clicks **"Vote Candidate"**.
-3. Contract executes 7 strict sequential checks:
-   - Is sender registered? `registeredvoters[msg.sender] == true`
-   - Does sender have an EVT token? `evtbalance[_electionid][msg.sender] == 1`
-   - Has sender already voted? `!hasvoted[_electionid][msg.sender]`
-   - Has election started? `e.starttime > 0`
-   - Is election still within 10-minute window? `block.timestamp < e.endtime`
-   - Has result already been declared? `!e.resultdeclared`
-   - Is candidate active? `c.active == true`
-4. **Token Burning & Vote Increment:**
-   ```solidity
-   evtbalance[_electionid][msg.sender] = 0;   // Token Burned
-   hasvoted[_electionid][msg.sender] = true;  // Double-vote Prevention
-   c.votes++;                                 // Vote Incremented
-   emit evtburned(_electionid, msg.sender);
-   emit votecasted(_electionid, msg.sender, _candidateid);
-   ```
-
-### Step 6: Winner Calculation & Certification
-1. Once 10 minutes pass (`block.timestamp >= e.endtime`), voting automatically freezes on the blockchain. Any late `vote()` calls revert.
-2. Any user or Admin calls `calculateWinner(_electionid)`.
-3. The contract runs an on-chain search for the highest votes:
-   ```solidity
-   for (uint256 i = 1; i <= e.totalcandidates; i++) {
-       if (candidates[_electionid][i].active && candidates[_electionid][i].votes > e.winningvotes) {
-           e.winningvotes = candidates[_electionid][i].votes;
-       }
-   }
-   ```
-4. If there is a tie, both candidates are added to the `winners` mapping and `totalwinners` increments.
-5. `e.resultdeclared = true;` locks the election permanently.
-6. Frontend launches celebratory confetti and displays the official winner(s) banner.
+| Threat Vector | Mitigation in Implemented System |
+| :--- | :--- |
+| **Double Voting** | Atomic check-and-burn: `require(evtbalance == 1)`, `require(!hasvoted)`, followed by `evtbalance = 0` and `hasvoted = true` in `vote()`. |
+| **Duplicate Identity / Sybil Attack** | Unique `bytes32` `identityHash` and `documentHash` enforced via `usedidentity` and `usedDocumentHash` mappings; duplicate candidate wallet blocked via `isCandidateRegistered`. |
+| **Fake / Edited ID Documents** | Client-side binary header scan for image-editor signatures (Photoshop, GIMP, Canva, etc.), pixel entropy/edge check, and `Tesseract.js` OCR text match (`score >= 60`) plus human verifier Step 2 attestation. |
+| **Administrative Vote Tampering** | Smart contract exposes no function to modify `candidate.votes` or reset `hasvoted`. |
+| **Late or Cancelled Ballots** | `vote()` enforces `block.timestamp < e.endtime`, `!e.paused`, `!e.cancelled`, and `!e.resultdeclared`. |
+| **Ballot Token Transfer / Buying** | `evtbalance` is an internal non-transferable mapping (`uint256`), not an ERC-20 token. |
 
 ---
 
-## 5. Security Architecture & Threat Modeling
+## 7. Smart Contract Events Audited
 
-| Threat / Attack Vector | Traditional System Risk | How Our DApp Prevents It |
-| :--- | :--- | :--- |
-| **Double Voting** | Voters submit multiple paper ballots or spam electronic endpoints. | Protected by dual on-chain guards: `hasvoted` mapping boolean check + `evtbalance` reset to `0` in the same atomic transaction. |
-| **Identity Fraud / Sybil Attack** | Generating fake accounts or using fake names to cast multiple votes. | Keccak-256 identity mapping: `usedidentity[hash] = true`. National IDs/Passports cannot be registered twice on the blockchain. |
-| **Admin Vote Tampering** | Corrupt database administrators alter vote counts in SQL tables. | Immutability: Solidity contract contains no functions to subtract votes or override `c.votes`. Code is law. |
-| **Late Ballot Injection** | Corrupt officials add votes after voting booths close. | Temporal restriction enforced by EVM miners: `require(block.timestamp < e.endtime)`. Even Admin cannot bypass EVM block timestamps. |
-| **Unauthorized Token Minting** | Malicious users minting extra voting tokens. | `issuevoterevt()` is guarded with `onlyadmin` modifier and requires voter registration check before issuance. |
-| **Vote Buying / Ballot Transfer** | Citizens selling their vote tokens on secondary markets. | Tokens are non-standard ERC-less internal state variables (`evtbalance`), making them completely non-transferable between addresses. |
+The frontend subscribes to and queries all 16 contract events on Ethereum Sepolia:
+`electioncreated`, `electionstart`, `electionpaused`, `electionresumed`, `electionextended`, `electioncancelled`, `candidateadded`, `candidatewithdraw`, `verifieradded`, `verifierremoved`, `kycStep1Submitted`, `kycStep2Approved`, `kycRejected`, `voterregistered`, `evtissued`, `evtburned`, `votecasted`, `declaredwinner`.
 
 ---
 
-## 6. Real-Time Blockchain Event Subscriptions
-
-The frontend listens directly to Ethereum Bloom filter event logs emitted by the smart contract:
-
-1. `event electioncreated(uint256 electionid);`
-2. `event candidateadded(uint256 electiionid, uint256 candidateid);`
-3. `event candidatewithdraw(uint electionid, uint256 candidateid);`
-4. `event verifieradded(address verifier);`
-5. `event verifierremoved(address verifier);`
-6. `event voterregistered(address voter);`
-7. `event evtissued(uint256 electionid, address voter);`
-8. `event evtburned(uint256 electionid, address voter);`
-9. `event electionstart(uint256 electionid, uint256 endtime);`
-10. `event votecasted(uint256 electionid, address voter, uint256 candidateid);`
-11. `event declaredwinner(uint256 electionid, uint256 totalwinners);`
-
-These events power the **Live Contract Events Stream** tab, enabling real-time administrative auditing without requiring page refreshes.
-
----
-
-## 7. Project File Structure & Deployment Reference
+## 8. Repository File Structure
 
 ```
 F:\SolidityProjects\internationalvoting\
-├── index.html                           # HTML5 entry with meta viewport & preconnect fonts
-├── package.json                         # Project dependencies (React 18, Vite, Ethers v6, Lucide)
-├── vite.config.js                       # Vite bundler configuration (Port 3000, host binding)
-├── tailwind.config.js                   # Extended theme (Emerald colors, animations)
-├── postcss.config.js                    # PostCSS Tailwind and Autoprefixer integration
-├── start.bat                            # Single-click Windows runtime script
-├── README.md                            # Complete developer documentation
-└── src/
-    ├── main.jsx                         # React DOM root mounting
-    ├── App.jsx                          # Main DApp logic, Web3 handlers, 4 portal tabs
-    ├── index.css                        # Institutional FinTech styling & SVG ring styles
-    └── contracts/
-        ├── InternationalVotingSystem.sol # Original verified Solidity smart contract
-        ├── internationalvotingsystem.json# Official Hardhat Ignition Sepolia artifact & ABI
-        └── contractConfig.js             # Deployed address & ABI exports
+├── contracts/
+│   └── InternationalVotingSystem.sol       # Deployed Solidity ^0.8.20 smart contract
+├── public/images/                          # Institutional hero imagery
+├── src/
+│   ├── App.jsx                             # Web3 provider/contract state, event sync, routing
+│   ├── index.css                           # Institutional design tokens & dark-mode rules
+│   ├── contracts/
+│   │   ├── contractConfig.js               # Sepolia address, Chain ID, RPC URL, ABI
+│   │   └── internationalvotingsystem.json  # Contract compilation artifact
+│   ├── utils/
+│   │   └── kycVerifier.js                  # OCR + pixel/EXIF document forensics
+│   ├── components/                         # 18 reusable UI & modal components
+│   └── pages/                              # 11 full-featured application pages
+├── SRS_Report_E_Voting_System.md           # Updated Markdown SRS (v2.0)
+├── SRS_Report_International_E_Voting_System.pdf # Generated PDF SRS report
+├── package.json                            # React 18, Vite 5, Ethers v6, Tailwind v3, Tesseract.js v7
+└── vercel.json                             # SPA rewrite configuration for Vercel
 ```
 
 ---
 
-## 8. Conclusion
-The **E Voting System** represents a zero-compromise implementation of decentralized democracy. By combining Solidity smart contract immutability with an institutional-grade, responsive React 18 interface, the system achieves complete auditability, mathematical security, and transparent electoral governance on the public Ethereum Sepolia network.
+## 9. Verification & Build Summary
+- **Production Build:** Verified via `vite build` (exit code `0`, generating optimized `dist/` assets).
+- **Live Functional QA:** Verified all routes (`#home` through `#settings`), Sepolia read-only contract synchronization, historical + live audit log filtering/pagination, Light/Dark theme switching, and responsive desktop/mobile (`390px`) layouts with zero console errors.
